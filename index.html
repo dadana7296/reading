@@ -753,8 +753,10 @@ function renderShelf() {
   const caseX = Math.round(W * (wide ? 0.135 : 0.05)), caseW = Math.round(W * (wide ? 0.655 : 0.9));
   const side = Math.max(6, Math.round(caseW * 0.022)), plank = Math.max(5, Math.round(6 * k));
   const innerW = caseW - side * 2;
-  const MM = wide ? 0.34 * (W / 800) : 0.27 * k;
-  const rowH = Math.round(235 * MM) + Math.round(14 * k);
+  // 칸 높이는 그대로 두고, 보통 책(210mm)이 칸의 약 86%를 채우도록 책 크기를 키움
+  const rowH = Math.round(235 * (wide ? 0.34 * (W / 800) : 0.27 * k)) + Math.round(14 * k);
+  const pad = Math.round(4 * k);
+  const MM = ((rowH + pad) * 0.88) / 210;
   const usable = innerW - Math.round(innerW * 0.05);
   const sz = (r) => Math.round(rowH * r);
 
@@ -779,7 +781,7 @@ function renderShelf() {
 
   // 세로 배치: 위에서부터 다 읽은 칸들 → 읽고 싶은 칸 → 아래 빈 판
   const hangH = sz(1.25), top = Math.round(hangH * 0.45);
-  const capH = Math.round(10 * k), pad = Math.round(8 * k);
+  const capH = Math.round(10 * k);
   let y = capH + pad; const rowsY = [];
   for (let i = 0; i < shelves.length + 1; i++) { y += rowH; rowsY.push(y); y += plank + pad; }
   const bottomH = sz(wide ? 1.15 : 1.55), base = Math.round(12 * k);
