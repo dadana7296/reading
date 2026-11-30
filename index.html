@@ -503,8 +503,8 @@ function renderResults(results, q) {
     const year = r.date ? r.date.slice(0, 4) + "년" : "";
     return `<div class="result">
       <h3>${esc(r.title)}${r.ebook ? '<span class="tag">전자책</span>' : ""}${r.edition ? `<span class="tag">${esc(r.edition)}</span>` : ""}</h3>
-      <div class="meta">${esc(r.author)}${r.translator ? " · " + esc(r.translator) + " 옮김" : ""}<br>
-        ${esc(r.publisher)}${year ? " · " + year : ""}${r.pages ? " · " + r.pages + "쪽" : ""}${r.size ? " · " + esc(r.size) : ""}</div>
+      <div class="meta">${esc(cleanName(r.author))}${r.translator ? " · " + esc(cleanName(r.translator)) + " 옮김" : ""}<br>
+        ${esc(cleanPub(r.publisher))}${year ? " · " + year : ""}${r.pages ? " · " + r.pages + "쪽" : ""}${r.size ? " · " + esc(r.size) : ""}</div>
       <div class="acts">${have ? `<span class="tag">이미 책장에 있어요</span>` : ""}
         <button class="btn" data-i="${i}" data-st="읽고 싶은">읽고 싶은</button>
         <button class="btn primary" data-i="${i}" data-st="읽는 중">읽는 중</button>
@@ -514,8 +514,12 @@ function renderResults(results, q) {
   $("results").querySelectorAll("button[data-i]").forEach((el) => (el.onclick = () => addBook(results[+el.dataset.i], el.dataset.st, el)));
 }
 
+// "지은이: 양귀자", "(도서출판) 쓰다" 같은 군더더기 정리
+const cleanName = (s) => String(s || "").replace(/(지은이|저자|글|그림|엮은이|옮긴이)\s*[:：]\s*/g, "").trim();
+const cleanPub = (s) => String(s || "").replace(/^\s*(\((도서출판|주|사|재)\)|도서출판|주식회사|㈜)\s*/g, "").replace(/\s*(\(주\)|㈜|주식회사)\s*$/g, "").trim();
+
 async function addBook(r, status, el) {
-  const payload = { title: r.title, author: r.author, translator: r.translator, publisher: r.publisher,
+  const payload = { title: r.title, author: cleanName(r.author), translator: cleanName(r.translator), publisher: cleanPub(r.publisher),
     isbn: r.isbn, pages: r.pages, size: r.size, status };
   if (isDemo()) {
     replaceBook({ ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" });

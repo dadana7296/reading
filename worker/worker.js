@@ -107,7 +107,9 @@ async function search(url, env) {
 function splitAuthor(raw) {
   const author = [];
   const translator = [];
-  for (const p of raw.split(/[;,]/).map((s) => s.trim()).filter(Boolean)) {
+  for (let p of raw.split(/[;,]/).map((s) => s.trim()).filter(Boolean)) {
+    if (/^(옮긴이|역자)\s*[:：]/.test(p)) { translator.push(p.replace(/^[^:：]+[:：]\s*/, "")); continue; }
+    p = p.replace(/^(지은이|저자|글|그림|엮은이)\s*[:：]\s*/, "");
     if (/(옮김|역|번역)$/.test(p)) translator.push(p.replace(/\s*(옮김|역|번역)$/, ""));
     else author.push(p.replace(/\s*(지음|저|글|著)$/, ""));
   }
