@@ -730,6 +730,7 @@ let propsOff = new Set(store.get("propsOff", []));
 let furn = store.get("furn", {});
 // 책장 소품 자리: { 이름: { zone: "done"|"wish", order } } — 책과 같은 순서 번호 체계
 let propPos = store.get("propPos", null);
+let shelfCount = store.get("shelfCount", 3); // 다 읽은 책 칸 수 (최소 3)
 
 // 처음 한 번: 지금 보이는 배치(소품 고정 자리)를 그대로 순서 번호로 옮겨 적어요.
 // 이후 새로 들어온 책은 다 읽은 칸 맨 끝에 붙어요.
@@ -846,7 +847,9 @@ function renderShelf() {
     if (cur.length && used + need > capOf(shelves.length - 1)) { shelves.push([]); cur = shelves.at(-1); used = 0; }
     used += cur.length ? need : it.w; cur.push(it);
   }
-  while (shelves.length < 3) shelves.push([]);
+  // 칸 수: 직접 늘린 만큼은 비어 있어도 유지
+  while (shelves.length < Math.max(3, shelfCount)) shelves.push([]);
+  const lastEmpty = shelves.length > 3 && shelves.at(-1).length === 0;
   const wishSeq = seq("wish", zone.wish);
 
   // 세로 배치: 위에서부터 다 읽은 칸들 → 읽고 싶은 칸 → 아래 빈 판
@@ -893,7 +896,7 @@ function renderShelf() {
   const editing = editMode && !f;
   const bbW = Math.min(sz(wide ? 1.3 : 1.05), Math.round(bottomH * 1.25));
   const flH = Math.round((floorY - top) * 0.72), flW = Math.round(flH * 90 / 300);
-  let html = `<div class="shelf-bar">${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
+  let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : ""}${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
   if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 자리에 놓아요. 테이블에 올리면 읽는 중, 바구니 바로 위 칸은 읽고 싶은 책, 그 위 칸들은 다 읽은 책이 돼요. 의자·테이블·스탠드는 좌우로 옮길 수 있어요.</p>`;
   html += `<div class="room2 v3 ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px;--floor:${floorY}px">
     <div class="sunpatch" style="left:0;top:${Math.round(top + caseH * 0.1)}px;width:${Math.round(W * 0.14)}px;height:${Math.round(caseH * 0.8)}px"></div>
@@ -917,6 +920,9 @@ function renderShelf() {
 
 function bindShelf(editing) {
   if ($("editBtn")) $("editBtn").onclick = () => { editMode = !editMode; renderShelf(); };
+  const nRows = $("shelf").querySelectorAll('.room2 .srow[data-zone="done"]').length;
+  if ($("rowAdd")) $("rowAdd").onclick = () => { shelfCount = nRows + 1; store.set("shelfCount", shelfCount); renderShelf(); };
+  if ($("rowDel")) $("rowDel").onclick = () => { shelfCount = Math.max(3, nRows - 1); store.set("shelfCount", shelfCount); renderShelf(); };
   const toggleLamp = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
   if ($("lampBtn")) $("lampBtn").onclick = toggleLamp;
   if (editing) $("shelf").querySelectorAll("[data-furn]").forEach((el) => el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginFurn(el, e); }));
