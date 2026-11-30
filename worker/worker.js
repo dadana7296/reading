@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 4; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 5; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -161,6 +161,7 @@ function toBook(page) {
     cover: cover ? cover.url : "",
     spine: spine ? spine.url : "",
     order: p["책장 순서"]?.number ?? null,
+    display: p["진열"]?.select?.name || "",
     created: page.created_time,
   };
 }
@@ -222,6 +223,10 @@ async function updateBook(id, b, env) {
   if (b.isbn !== undefined) props["ISBN"] = rt(b.isbn);
   if (b.size !== undefined) props["판형"] = rt(b.size);
   if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
+  if (b.display !== undefined) {
+    if (b.display && !["전면", "책등", "눕힘"].includes(b.display)) throw new Error("모르는 진열 방식이에요");
+    props["진열"] = { select: b.display ? { name: b.display } : null };
+  }
   if (b.order !== undefined) props["책장 순서"] = { number: b.order === null ? null : Number(b.order) };
   if (!Object.keys(props).length) throw new Error("바꿀 내용이 없어요");
   const page = await notion(env, "pages/" + id, "PATCH", { properties: props });
