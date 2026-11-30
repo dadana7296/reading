@@ -280,6 +280,8 @@
   .room2.lamp-off .night { background: rgba(40,30,40,.18); }
   .room2.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
   .room2 [data-id].dragging { opacity: .25; }
+  .room2.editing [data-furn] { touch-action: none; cursor: ew-resize; outline: 2px dashed rgba(44,74,120,.35); outline-offset: 3px; border-radius: 6px; }
+  .room2 [data-furn].fmoving { outline-color: rgba(44,74,120,.8); }
   .srow.drop-zone { outline: 2px dashed rgba(44,74,120,.55); outline-offset: -2px; border-radius: 4px; }
 
   /* 일러스트 책장 (뒤판 있는 원목 책장) */
@@ -718,6 +720,8 @@ const PROPS = [
   ["leaf", "잎 액자"], ["mug", "머그컵"], ["flamp", "플로어 스탠드"],
 ];
 let propsOff = new Set(store.get("propsOff", []));
+// 의자·테이블·스탠드 가로 위치 (화면 폭 대비 비율, 기기마다 따로)
+let furn = store.get("furn", {});
 const shown = (k) => !propsOff.has(k);
 PIC.bigbasket = (n) => {
   // 넣어 둔 소품이 많을수록 바구니 위로 조금씩 보임
@@ -782,10 +786,11 @@ function renderShelf() {
   const caseH = y + bottomH + base;
   const floorY = top + caseH;
   const chairW = Math.round(W * (wide ? 0.33 : 0.46)), chairH = Math.round(chairW * 240 / 220);
-  const chairX = wide ? Math.round(W * 0.6) : W - chairW - Math.round(W * 0.02);
+  const clampX = (frac, w, def) => Math.max(0, Math.min(W - w, frac == null ? def : Math.round(frac * W)));
+  const chairX = clampX(furn.chair, chairW, wide ? Math.round(W * 0.6) : W - chairW - Math.round(W * 0.02));
   const chairBottom = floorY + sz(wide ? 0.6 : 0.5);
   const tW = Math.round(chairW * 0.58), tH = Math.round(tW * 150 / 140);
-  const tX = chairX - Math.round(tW * 0.92), tBottom = chairBottom - Math.round(6 * k), tTop = tBottom - tH;
+  const tX = clampX(furn.table, tW, chairX - Math.round(tW * 0.62)), tBottom = chairBottom - Math.round(6 * k), tTop = tBottom - tH;
   const H = chairBottom + sz(0.45);
 
   const row = (its) => its.map((it) => itemHtml(it, MM)).join("");
@@ -817,7 +822,7 @@ function renderShelf() {
   const bbW = Math.min(sz(wide ? 1.3 : 1.05), Math.round(bottomH * 1.25));
   const flH = Math.round((floorY - top) * 0.72), flW = Math.round(flH * 90 / 300);
   let html = `<div class="shelf-bar">${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 맨 아래 칸은 읽고 싶은 책, 위 칸들은 다 읽은 책이 돼요.</p>`;
+  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 바구니 바로 위 칸은 읽고 싶은 책, 그 위 칸들은 다 읽은 책이 돼요. 의자·테이블·스탠드는 좌우로 끌어서 옮길 수 있어요.</p>`;
   html += `<div class="room2 v3 ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px;--floor:${floorY}px">
     <div class="sunpatch" style="left:0;top:${Math.round(top + caseH * 0.1)}px;width:${Math.round(W * 0.14)}px;height:${Math.round(caseH * 0.8)}px"></div>
     <div class="case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px;--base:${base}px">
@@ -827,10 +832,10 @@ function renderShelf() {
     </div>
     ${shown("hang") ? "" : "<!--"}<div class="hang" style="left:${caseX + Math.round(caseW * 0.03)}px;top:${top - Math.round(hangH * 0.32)}px;width:${Math.round(hangH * 0.75)}px;height:${hangH}px">${PIC.hangplant}</div>${shown("hang") ? "" : "-->"}
     <div class="rug" style="left:${Math.round(W * 0.05)}px;right:${Math.round(W * 0.01)}px;top:${floorY + sz(0.2)}px;height:${H - floorY - sz(0.3)}px"></div>
-    ${wide && shown("flamp") ? `<div class="flamp" style="left:${Math.round(W * 0.82)}px;top:${floorY - flH + sz(0.15)}px;width:${flW}px;height:${flH}px">${PIC.floorlamp(lampOn)}</div>` : ""}
-    <div class="ztable" style="left:${tX}px;top:${tTop}px;width:${tW}px;height:${tH}px">${PIC.ztable}</div>
+    ${wide && shown("flamp") ? `<div class="flamp" data-furn="flamp" style="left:${clampX(furn.flamp, flW, Math.round(W * 0.82))}px;top:${floorY - flH + sz(0.15)}px;width:${flW}px;height:${flH}px">${PIC.floorlamp(lampOn)}</div>` : ""}
+    <div class="ztable" data-furn="table" style="left:${tX}px;top:${tTop}px;width:${tW}px;height:${tH}px">${PIC.ztable}</div>
     ${deskZone}
-    <div class="chair2" style="left:${chairX}px;top:${chairBottom - chairH}px;width:${chairW}px;height:${chairH}px">${PIC.chair}</div>
+    <div class="chair2" data-furn="chair" style="left:${chairX}px;top:${chairBottom - chairH}px;width:${chairW}px;height:${chairH}px">${PIC.chair}</div>
     <div class="night"></div>
   </div>`;
   $("shelf").innerHTML = html;
@@ -842,6 +847,7 @@ function bindShelf(editing) {
   if ($("editBtn")) $("editBtn").onclick = () => { editMode = !editMode; renderShelf(); };
   const toggleLamp = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
   if ($("lampBtn")) $("lampBtn").onclick = toggleLamp;
+  if (editing) $("shelf").querySelectorAll("[data-furn]").forEach((el) => el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginFurn(el, e); }));
   if ($("propBasket")) $("propBasket").onclick = () => { if (!editing) openProps(); };
   const fl = $("shelf").querySelector(".flamp"); if (fl) fl.onclick = toggleLamp;
   $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => {
@@ -851,6 +857,33 @@ function bindShelf(editing) {
 }
 let resizeTimer;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => books.length && renderShelf(), 200); });
+
+// ───────── 가구 좌우로 옮기기 ("옮기기"를 켰을 때만) ─────────
+let fdrag = null;
+function beginFurn(el, e) {
+  const room = el.closest(".room2"), W = room.clientWidth;
+  const extra = el.dataset.furn === "table" ? room.querySelector(".table-zone") : null;
+  fdrag = { el, extra, W, pid: e.pointerId, x0: e.clientX, left0: el.offsetLeft, xl0: extra ? extra.offsetLeft : 0 };
+  el.classList.add("fmoving");
+}
+document.addEventListener("pointermove", (e) => {
+  if (!fdrag || e.pointerId !== fdrag.pid) return;
+  e.preventDefault();
+  const { el, extra, W, x0, left0, xl0 } = fdrag;
+  const d = Math.max(-left0, Math.min(W - el.offsetWidth - left0, e.clientX - x0));
+  el.style.left = left0 + d + "px";
+  if (extra) extra.style.left = xl0 + d + "px";
+}, { passive: false });
+const endFurn = (e) => {
+  if (!fdrag || e.pointerId !== fdrag.pid) return;
+  const { el, W } = fdrag; fdrag = null;
+  el.classList.remove("fmoving");
+  furn[el.dataset.furn] = Math.round((el.offsetLeft / W) * 1000) / 1000;
+  store.set("furn", furn);
+  ignoreClick = true; setTimeout(() => (ignoreClick = false), 300);
+};
+document.addEventListener("pointerup", endFurn);
+document.addEventListener("pointercancel", endFurn);
 
 // ───────── 소품 바구니 ─────────
 function openProps() {
