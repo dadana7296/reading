@@ -9,6 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
+const SERVER_VERSION = 2; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -27,7 +28,7 @@ export default {
       const url = new URL(req.url);
       const parts = url.pathname.split("/").filter(Boolean);
 
-      if (req.method === "GET" && parts[0] === "ping") return json({ ok: true });
+      if (req.method === "GET" && parts[0] === "ping") return json({ ok: true, version: SERVER_VERSION });
       if (req.method === "GET" && parts[0] === "search") return json(await search(url, env));
       if (parts[0] === "books") {
         if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
@@ -100,7 +101,7 @@ async function search(url, env) {
       edition: d.EDITION_STMT || "",
     });
   }
-  return { results };
+  return { results, version: SERVER_VERSION };
 }
 
 function splitAuthor(raw) {
