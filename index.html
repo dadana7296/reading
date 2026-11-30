@@ -17,11 +17,12 @@
   :root {
     --bg: #f7f7f5; --paper: #ffffff; --ink: #1f1f22; --sub: #8b8b90; --faint: #b9b9bd; --line: #e7e7e4;
     --accent: #2c4a78; --accent-soft: #e9eef6; --danger: #b3402f;
+    --oak-top: #ecd8b8; --oak: #d9bb91; --oak-dark: #b8935f; --glow: rgba(255, 214, 150, .55);
     --serif: "Gowun Batang", "Noto Serif KR", serif;
     --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); letter-spacing: -0.01em; }
+  html, body { margin: 0; background: var(--bg) linear-gradient(180deg, #f8f7f4, #f1efea) fixed; color: var(--ink); font-family: var(--sans); letter-spacing: -0.01em; }
   body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
   button { font: inherit; color: inherit; cursor: pointer; }
   input { font: inherit; color: inherit; }
@@ -51,9 +52,14 @@
   .empty { padding: 10px 20px; color: var(--sub); font-size: 14px; line-height: 1.6; }
 
   /* 읽는 중: 표지가 앞을 보게, 바닥선 하나 위에 */
-  .faceout { display: flex; gap: 18px; overflow-x: auto; padding: 4px 20px 0; align-items: flex-end; scrollbar-width: none; }
+  .faceout { display: flex; gap: 18px; overflow-x: auto; padding: 34px 26px 0; align-items: flex-end; scrollbar-width: none;
+    margin: 0 14px; background: linear-gradient(180deg, var(--glow), rgba(255,214,150,.12) 45%, transparent 80%); }
   .faceout::-webkit-scrollbar { display: none; }
-  .plank { height: 1px; margin: 0 20px; background: var(--line); box-shadow: 0 6px 14px 2px rgba(0,0,0,.05); }
+  /* 원목 선반: 위는 밝은 결, 앞면은 조금 진하게, 아래 벽엔 그림자 */
+  .plank, .shelf-top { height: 13px; margin: 0 14px; border-radius: 2px; position: relative; z-index: 1;
+    background: linear-gradient(180deg, var(--oak-top) 0 3px, var(--oak) 3px, var(--oak-dark) 100%);
+    box-shadow: 0 7px 12px -4px rgba(90,60,25,.28); }
+  .shelf-top { margin-bottom: 0; }
   .cover { flex: 0 0 auto; width: 112px; border-radius: 2px 4px 4px 2px; overflow: hidden; position: relative;
     box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 8px 18px -6px rgba(0,0,0,.28); background: #ddd; border: 0; padding: 0; }
   .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -66,8 +72,12 @@
   .cover.small .ph { font-size: 11px; padding: 8px 7px; }
 
   /* 다 읽은 책: 실제 비율의 책등이 가는 선반 위에 */
-  .spines { display: flex; flex-wrap: wrap; margin: 0 20px; padding: 0 4px; column-gap: 1px;
-    background: repeating-linear-gradient(to bottom, transparent 0 195px, #dcdcd8 195px 196px, transparent 196px 208px); }
+  /* 칸마다: 위 선반 조명이 벽을 비추고, 아래엔 원목 선반 */
+  .spines { display: flex; flex-wrap: wrap; margin: 0 14px; padding: 0 10px; column-gap: 1px;
+    background:
+      linear-gradient(180deg, transparent 195px, var(--oak-top) 195px 198px, var(--oak) 198px, var(--oak-dark) 208px),
+      linear-gradient(180deg, var(--glow), rgba(255,214,150,.12) 70px, transparent 140px);
+    background-size: 100% 208px; background-repeat: repeat-y; }
   .slot { height: 208px; padding-bottom: 13px; display: flex; align-items: flex-end; }
   .spine { border: 0; padding: 0; position: relative; overflow: hidden; border-radius: 1.5px 1.5px 1px 1px;
     box-shadow: 0 1px 0 rgba(0,0,0,.06), 1px 0 0 rgba(0,0,0,.08), 0 4px 6px -3px rgba(0,0,0,.25);
@@ -341,19 +351,19 @@ function renderShelf() {
 
   let html = "";
   html += `<section class="shelf-sec"><div class="sec-title"><h2>읽는 중</h2><span>${reading.length}권</span></div>`;
-  html += reading.length ? `<div class="faceout">${reading.map((b) => coverHtml(b)).join("")}</div><div class="plank"></div>`
+  html += reading.length ? `<div class="shelf-top"></div><div class="faceout">${reading.map((b) => coverHtml(b)).join("")}</div><div class="plank"></div>`
     : `<div class="empty">읽는 중인 책이 없어요.</div>`;
   html += `</section>`;
 
   html += `<section class="shelf-sec"><div class="sec-title"><h2>다 읽은 책</h2><span>${done.length}권</span>
     ${done.length > 1 && !f ? `<button class="mini ${editMode ? "on" : ""}" id="editBtn">${editMode ? "완료" : "순서 바꾸기"}</button>` : ""}</div>`;
   html += editMode ? `<p class="shelf-tip">책등을 끌어서 원하는 자리에 놓으세요. 다 됐으면 <b>완료</b>를 눌러주세요.</p>` : "";
-  html += done.length ? `<div class="spines ${editMode ? "editing" : ""}">${done.map(spineHtml).join("")}</div>` : `<div class="empty">아직 다 읽은 책이 없어요.</div>`;
+  html += done.length ? `<div class="shelf-top"></div><div class="spines ${editMode ? "editing" : ""}">${done.map(spineHtml).join("")}</div>` : `<div class="empty">아직 다 읽은 책이 없어요.</div>`;
   html += `</section>`;
 
   if (wish.length) {
     html += `<section class="shelf-sec"><div class="sec-title"><h2>읽고 싶은 책</h2><span>${wish.length}권</span></div>`;
-    html += `<div class="faceout">${wish.map((b) => coverHtml(b, "small")).join("")}</div><div class="plank"></div></section>`;
+    html += `<div class="shelf-top"></div><div class="faceout">${wish.map((b) => coverHtml(b, "small")).join("")}</div><div class="plank"></div></section>`;
   }
   if (!list.length && f) html = `<div class="empty">"${esc(filterText)}"에 맞는 책이 없어요.</div>`;
   $("shelf").innerHTML = html;
