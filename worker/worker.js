@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 2; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 3; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -34,6 +34,7 @@ export default {
         if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
         if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
         if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
+        if (req.method === "POST" && parts.length === 2 && parts[1] === "order") return json(await saveOrder(await req.json(), env));
         if (req.method === "POST" && parts.length === 3 && parts[2] === "image") {
           return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env));
         }
@@ -159,6 +160,7 @@ function toBook(page) {
     size: txt(p["판형"]),
     cover: cover ? cover.url : "",
     spine: spine ? spine.url : "",
+    order: p["책장 순서"]?.number ?? null,
     created: page.created_time,
   };
 }
@@ -217,9 +219,19 @@ async function updateBook(id, b, env) {
     const n = Math.max(0, Math.min(5, Number(b.rating) || 0));
     props["평점"] = { select: n ? { name: "★".repeat(n) } : null };
   }
+  if (b.order !== undefined) props["책장 순서"] = { number: b.order === null ? null : Number(b.order) };
   if (!Object.keys(props).length) throw new Error("바꿀 내용이 없어요");
   const page = await notion(env, "pages/" + id, "PATCH", { properties: props });
   return { book: toBook(page) };
+}
+
+// 책장 순서 한꺼번에 저장 (한 번에 최대 40권)
+async function saveOrder(b, env) {
+  const items = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
+  for (const it of items) {
+    await notion(env, "pages/" + it.id, "PATCH", { properties: { "책장 순서": { number: Number(it.order) } } });
+  }
+  return { ok: true, saved: items.length };
 }
 
 async function sendFile(env, blob, filename, contentType) {
