@@ -192,33 +192,43 @@
 
   /* 방: 벽 + 바닥, 낮은 책꽂이, 안락의자, 미니 테이블 */
   .room { position: relative; margin: 0 auto 24px; overflow: hidden; border-radius: 14px;
-    background: linear-gradient(180deg, #f4f1eb 0, #efebe4 var(--floor), #d9d2c6 var(--floor), #e2dcd2 calc(var(--floor) + 40px), #e9e4db 100%); }
+    background: linear-gradient(180deg, #f3ecdf 0, #eee6d7 var(--floor), #cdb79a var(--floor), #d6c2a6 calc(var(--floor) + 30px), #dcc9ae 100%); }
   .room::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--floor) - 6px); height: 6px; background: #e6e0d6; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
   .room > * { position: absolute; }
-  .lowshelf { display: grid; box-sizing: border-box; border-radius: 3px; z-index: 2;
-    background: linear-gradient(90deg, #915f3a, #a8754a 10%, #a06d43 50%, #a8754a 90%, #915f3a);
-    box-shadow: inset 0 2px 0 #c08d5f, 0 14px 18px -10px rgba(70,40,15,.45); }
-  .lowshelf .cubby { background: linear-gradient(180deg, rgba(0,0,0,.18), transparent 35%), linear-gradient(90deg, #7c5032, #8a5a38 50%, #7c5032);
-    box-shadow: inset 0 6px 10px -6px rgba(0,0,0,.45), inset 5px 0 8px -6px rgba(0,0,0,.4), inset -5px 0 8px -6px rgba(0,0,0,.4), inset 0 -3px 0 #b07c4f; border-radius: 1px; }
+  .lowshelf { display: grid; box-sizing: border-box; border-radius: 2px; z-index: 2;
+    background: linear-gradient(90deg, #4f3220, #6a4430 10%, #5f3d29 50%, #6a4430 90%, #4f3220);
+    box-shadow: inset 0 2px 0 #7d5639, 0 16px 20px -12px rgba(50,30,12,.5); }
+  .lowshelf .cubby { background: linear-gradient(180deg, rgba(0,0,0,.28), transparent 35%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 6px, rgba(0,0,0,.05) 6px 8px, transparent 8px 13px),
+      linear-gradient(90deg, #36211a, #432a1c 50%, #36211a);
+    box-shadow: inset 0 6px 10px -6px rgba(0,0,0,.55), inset 5px 0 8px -6px rgba(0,0,0,.5), inset -5px 0 8px -6px rgba(0,0,0,.5), inset 0 -3px 0 #7d5639; border-radius: 1px; }
   .lowshelf .cubby-in { padding: 0 5px 3px; }
   .lowshelf .spine .vt { font-size: clamp(6px, 1.4vw, 10px); padding: 4px 0 3px; }
   .deco { z-index: 3; }
   .deco svg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
   .deco.lamp { cursor: pointer; z-index: 4; }
-  .deco.chair { z-index: 5; filter: drop-shadow(0 8px 6px rgba(60,40,20,.18)); }
-  .deco.table { z-index: 6; }
+  .deco.chair { z-index: 6; filter: drop-shadow(0 8px 6px rgba(60,40,20,.2)); }
+  .deco.cabinet { z-index: 2; filter: drop-shadow(0 8px 8px rgba(50,30,12,.25)); }
+  .window { z-index: 1; box-shadow: 4px 0 12px rgba(0,0,0,.05); }
+  .sunlight { z-index: 3; pointer-events: none; mix-blend-mode: soft-light; opacity: .6; filter: blur(6px);
+    background: linear-gradient(115deg, rgba(255,226,170,.95) 0%, rgba(255,226,170,.55) 22%, transparent 55%);
+    clip-path: polygon(0 0, 22% 0, 100% 100%, 30% 100%); }
+  .mug { display: block; flex: 0 0 auto; filter: drop-shadow(1px 2px 2px rgba(0,0,0,.25)); }
+  .mug svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .deco.table { z-index: 7; }
   .table-zone, .pile-zone { pointer-events: none; }
   .table-zone [data-id], .pile-zone [data-id] { pointer-events: auto; }
-  .table-zone { z-index: 7; display: flex; align-items: flex-end; justify-content: center; }
+  .table-zone { z-index: 8; display: flex; align-items: flex-end; justify-content: flex-start; padding-left: 6%; }
   .table-books { display: flex; align-items: flex-end; gap: 4px; }
   .propped { transform-origin: bottom center; }
-  .pile-zone { z-index: 4; display: flex; align-items: flex-end; gap: 6px; padding-left: 4px; }
+  .pile-zone { z-index: 3; display: flex; align-items: flex-end; gap: 6px; padding-left: 4px; }
   .zz { animation: zz 3s ease-in-out infinite; } .z2 { animation-delay: 1.5s; }
   @keyframes zz { 0%,100% { opacity: 0; transform: translateY(4px); } 50% { opacity: 1; transform: none; } }
   .glow { width: 1px; height: 1px; z-index: 1; pointer-events: none; }
-  .lamp-on .glow { box-shadow: 0 0 120px 90px rgba(255, 222, 160, .45); transition: box-shadow .4s; }
+  .lamp-on .glow { box-shadow: 0 0 90px 70px rgba(255, 222, 160, .5); transition: box-shadow .4s; }
+  .glow { z-index: 2; }
   .night { inset: 0; z-index: 9; pointer-events: none; background: rgba(28, 24, 40, 0); transition: background .4s; }
-  .lamp-off .night { background: rgba(28, 24, 40, .22); }
+  .lamp-off .night { background: rgba(28, 24, 40, .16); }
   .room.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
   .room [data-id].dragging { opacity: .25; }
   .table-zone.drop-zone, .pile-zone.drop-zone { outline: 2px dashed rgba(44,74,120,.6); outline-offset: 2px; border-radius: 8px; }
@@ -533,51 +543,43 @@ function lyingEl(b, MM) {
 }
 
 
-// ───────── 그림 소품 (SVG) ─────────
+// ───────── 그림 (SVG) ─────────
 const ART = {
-  lamp: (on) => `<svg viewBox="0 0 60 92"><defs><radialGradient id="bulb"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient></defs>
-    ${on ? `<ellipse cx="30" cy="40" rx="26" ry="16" fill="url(#bulb)"/>` : ""}
-    <path d="M14 6h32l9 28H5z" fill="${on ? "#fff2cc" : "#e6dccb"}"/><path d="M14 6h32l9 28H5z" fill="none" stroke="rgba(0,0,0,.08)"/>
-    <rect x="28.5" y="34" width="3" height="50" rx="1.5" fill="#6b6257"/><ellipse cx="30" cy="86" rx="15" ry="4.5" fill="#5a5148"/></svg>`,
-  basket: `<svg viewBox="0 0 74 58"><line x1="28" y1="2" x2="46" y2="28" stroke="#8b6b4a" stroke-width="2.4" stroke-linecap="round"/><line x1="40" y1="1" x2="34" y2="28" stroke="#8b6b4a" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="28" cy="2.5" r="2.5" fill="#6d5236"/><circle cx="40" cy="1.8" r="2.5" fill="#6d5236"/>
-    <circle cx="22" cy="24" r="12" fill="#e7a3a0"/><path d="M12 20q10 6 20 0M11 26q11 6 22 0M16 15q6 10 12 18" fill="none" stroke="#cf8582" stroke-width="1.2"/>
-    <circle cx="44" cy="22" r="11" fill="#f1e7d4"/><path d="M35 20q9 5 18 0M36 26q8 4 16 0" fill="none" stroke="#d9cbb0" stroke-width="1.2"/>
-    <circle cx="58" cy="26" r="8" fill="#9db69e"/><path d="M52 25q6 4 12 0" fill="none" stroke="#83a084" stroke-width="1.2"/>
-    <path d="M5 28h64l-6 28H11z" fill="#c99b5f"/><path d="M8 34h58M9 40h56M10 46h54M11 52h52" stroke="#a97c45" stroke-width="1.4"/><path d="M5 28h64" stroke="#b48650" stroke-width="3" stroke-linecap="round"/></svg>`,
-  plant: `<svg viewBox="0 0 54 76"><path d="M27 46C25 34 14 30 6 31c4 9 12 14 21 15z" fill="#5f8f4e"/><path d="M27 46c2-13 12-19 21-19-3 10-10 17-21 19z" fill="#6fa35a"/>
-    <path d="M27 46c-1-14 1-28 6-38 4 12 2 26-6 38z" fill="#4f7f42"/><path d="M27 46C22 36 14 24 13 14c9 6 14 18 14 32z" fill="#77ad61"/>
-    <path d="M12 46h30l-3 28H15z" fill="#e4ddd0"/><rect x="10" y="44" width="34" height="5" rx="2" fill="#d6cebf"/></svg>`,
-  frame: `<svg viewBox="0 0 58 70"><rect x="1" y="1" width="56" height="68" rx="2" fill="#b4855a"/><rect x="6" y="6" width="46" height="58" fill="#f6f1e8"/>
-    <g transform="translate(29 36)"><ellipse cx="-13" cy="3" rx="6.5" ry="12" fill="#8a4f2d"/><ellipse cx="13" cy="3" rx="6.5" ry="12" fill="#8a4f2d"/>
-    <circle cx="-8" cy="-14" r="7" fill="#9b5a33"/><circle cx="0" cy="-17" r="8" fill="#a3613a"/><circle cx="8" cy="-14" r="7" fill="#9b5a33"/>
-    <ellipse cx="0" cy="-1" rx="11" ry="12" fill="#a8673c"/><ellipse cx="0" cy="7" rx="6.5" ry="5.5" fill="#bd7f50"/>
-    <circle cx="-4.5" cy="-3" r="1.9" fill="#2a1a10"/><circle cx="4.5" cy="-3" r="1.9" fill="#2a1a10"/><circle cx="-4" cy="-3.6" r=".6" fill="#fff"/><circle cx="5" cy="-3.6" r=".6" fill="#fff"/>
-    <ellipse cx="0" cy="4.5" rx="2.6" ry="2" fill="#2a1a10"/><path d="M-2.5 8q2.5 2 5 0" stroke="#5a3018" stroke-width="1" fill="none" stroke-linecap="round"/></g></svg>`,
+  // 얇은 블랙 스탠드 (수납장 위)
+  lamp: (on) => `<svg viewBox="0 0 50 100"><defs><radialGradient id="bulb"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs>
+    ${on ? `<ellipse cx="25" cy="30" rx="24" ry="18" fill="url(#bulb)"/>` : ""}
+    <path d="M13 8h24l6 20H7z" fill="#1f1f1f"/><path d="M9 27.5h32" stroke="${on ? "#ffe3a3" : "#3a3a3a"}" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="24" y="28" width="2" height="66" fill="#1f1f1f"/><ellipse cx="25" cy="96" rx="11" ry="3" fill="#1f1f1f"/></svg>`,
+  // 크림색 패브릭 + 월넛 프레임 안락의자
   chair: `<svg viewBox="0 0 220 170">
-    <path d="M44 162 58 64M176 162 162 64" stroke="#a87144" stroke-width="7" stroke-linecap="round"/>
-    <rect x="62" y="14" width="96" height="92" rx="26" fill="#efe9df"/><rect x="66" y="18" width="88" height="80" rx="22" fill="#f6f2ea"/>
-    <path d="M70 30q40-10 80 0" stroke="#fff" stroke-width="3" opacity=".7" fill="none"/>
-    <rect x="46" y="98" width="128" height="36" rx="14" fill="#ebe4d8"/><rect x="48" y="96" width="124" height="28" rx="13" fill="#f7f3ec"/>
-    <path d="M24 92 60 100M196 92 160 100" stroke="#b47c4c" stroke-width="8" stroke-linecap="round"/>
-    <path d="M30 94 58 164M190 94 162 164" stroke="#b47c4c" stroke-width="7" stroke-linecap="round"/>
-    <g transform="translate(110 88)">
-      <ellipse cx="0" cy="8" rx="44" ry="6" fill="rgba(0,0,0,.08)"/>
-      <circle cx="-22" cy="-2" r="11" fill="#99582f"/><circle cx="-8" cy="-7" r="12" fill="#a3613a"/><circle cx="8" cy="-7" r="12" fill="#9b5a33"/><circle cx="22" cy="-3" r="11" fill="#a3613a"/>
-      <circle cx="32" cy="2" r="8" fill="#99582f"/><circle cx="38" cy="-6" r="6" fill="#a8673c"/>
-      <ellipse cx="0" cy="2" rx="30" ry="9" fill="#9e5d35"/>
-      <circle cx="-30" cy="-8" r="10" fill="#a3613a"/><circle cx="-36" cy="-14" r="7" fill="#9b5a33"/><circle cx="-26" cy="-16" r="6.5" fill="#a8673c"/>
-      <ellipse cx="-38" cy="-2" rx="7" ry="5" fill="#b87a4c"/><ellipse cx="-44" cy="-3.5" rx="2.2" ry="1.7" fill="#2a1a10"/>
-      <ellipse cx="-22" cy="-1" rx="5" ry="9" fill="#8a4f2d" transform="rotate(-20 -22 -1)"/>
-      <path d="M-35 -10q2.5 2 5 0" stroke="#3a2010" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-    </g>
-    <text x="54" y="70" class="zz" font-size="10" fill="#9b8a75" font-family="sans-serif">z</text><text x="44" y="58" class="zz z2" font-size="13" fill="#9b8a75" font-family="sans-serif">z</text></svg>`,
-  table: `<svg viewBox="0 0 100 92" preserveAspectRatio="none"><path d="M82 12 26 82" stroke="#a87144" stroke-width="8" stroke-linecap="round"/><path d="M14 86h56" stroke="#9c6a3f" stroke-width="8" stroke-linecap="round"/>
-    <rect x="2" y="3" width="96" height="10" rx="2.5" fill="#b8814f"/><rect x="2" y="9" width="96" height="4" rx="1.5" fill="#9c6a3f"/></svg>`,
+    <path d="M42 164 56 70M178 164 164 70" stroke="#5a3a26" stroke-width="7" stroke-linecap="round"/>
+    <rect x="60" y="12" width="100" height="96" rx="22" fill="#e9dfcd"/><rect x="64" y="16" width="92" height="84" rx="19" fill="#f2eadb"/>
+    <path d="M70 26q40-8 80 0" stroke="#fbf6ec" stroke-width="3" fill="none"/>
+    <path d="M80 40v50M110 36v56M140 40v50" stroke="#e6dcc8" stroke-width="1.2"/>
+    <rect x="44" y="100" width="132" height="36" rx="13" fill="#e4d9c5"/><rect x="46" y="97" width="128" height="29" rx="12" fill="#f0e8d8"/>
+    <path d="M22 92 60 101M198 92 160 101" stroke="#6b452c" stroke-width="8" stroke-linecap="round"/>
+    <path d="M28 94 56 164M192 94 164 164" stroke="#6b452c" stroke-width="7" stroke-linecap="round"/></svg>`,
+  // 꺾인 원목 C형 미니 테이블 (정면에서 본 모양)
+  table: `<svg viewBox="0 0 100 110" preserveAspectRatio="none">
+    <rect x="4" y="4" width="92" height="9" rx="3" fill="#a87347"/><rect x="4" y="10" width="92" height="3" rx="1.5" fill="#8c5d38"/>
+    <rect x="80" y="10" width="11" height="90" rx="3" fill="#9a6840"/><rect x="83" y="10" width="3" height="90" fill="#b5804f" opacity=".6"/>
+    <rect x="12" y="97" width="84" height="9" rx="3" fill="#8c5d38"/></svg>`,
+  mug: `<svg viewBox="0 0 34 30"><path d="M24 9h4a5 5 0 0 1 0 10h-4" fill="none" stroke="#e8e2d6" stroke-width="3"/><path d="M3 4h22v18a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z" fill="#efe9de"/>
+    <path d="M3 4h22" stroke="#d9d1c3" stroke-width="2"/><ellipse cx="14" cy="5" rx="10" ry="1.6" fill="#7a4f2f"/><path d="M11 0q-2 -3 0 -5M17 0q-2 -3 0 -5" stroke="#d8d2c8" stroke-width="1" fill="none" opacity=".8"/></svg>`,
+  // 월넛 수납장 (문 두 짝 + 가는 다리)
+  cabinet: `<svg viewBox="0 0 200 90" preserveAspectRatio="none">
+    <rect x="0" y="0" width="200" height="8" rx="2" fill="#6e4a30"/><rect x="4" y="8" width="192" height="68" fill="#5e3e28"/>
+    <rect x="9" y="12" width="88" height="60" rx="1.5" fill="#6a462e"/><rect x="103" y="12" width="88" height="60" rx="1.5" fill="#6a462e"/>
+    <path d="M9 12h88v3H9zM103 12h88v3h-88z" fill="#7a5537"/>
+    <rect x="90" y="36" width="3" height="14" rx="1.5" fill="#c9a46a"/><rect x="107" y="36" width="3" height="14" rx="1.5" fill="#c9a46a"/>
+    <path d="M14 76 10 90M186 76l4 14" stroke="#4a3020" stroke-width="4" stroke-linecap="round"/></svg>`,
+  // 왼쪽 창 (빛이 들어오는 쪽)
+  window: `<svg viewBox="0 0 60 200" preserveAspectRatio="none"><rect x="0" y="0" width="60" height="200" fill="#fdf8ec"/>
+    <rect x="4" y="4" width="52" height="192" fill="#fff9e8"/><path d="M30 4v192M4 70h52M4 136h52" stroke="#e9e1d0" stroke-width="3"/>
+    <rect x="0" y="0" width="60" height="200" fill="none" stroke="#e4dccb" stroke-width="5"/></svg>`,
 };
 let lampOn = store.get("lampOn", true);
 
-let didScrollToDesk = false;
 function renderShelf() {
   const f = filterText.trim().toLowerCase();
   const match = (b) => !f || (b.title + " " + b.author).toLowerCase().includes(f);
@@ -585,67 +587,61 @@ function renderShelf() {
   const zone = { done: [], wish: [], desk: [] };
   for (const b of sorted) zone[zoneOf(b)].push(b);
 
-  // ── 크기 계산 (폰·갤탭 화면 폭에 맞춰서)
-  const W = Math.min(820, Math.max(320, ($("shelf").clientWidth || innerWidth)));
+  // ── 크기 (완전 정면에서 본 방)
+  const W = Math.min(860, Math.max(320, ($("shelf").clientWidth || innerWidth)));
   const k = W / 390;
-  const shelfW = Math.round(W * (W >= 640 ? 0.72 : 0.86));
-  const shelfX = Math.round((W - shelfW) / 2);
-  const cols = W >= 640 ? 4 : 3, FR = Math.round(8 * k), DV = Math.round(6 * k), PAD = 5;
+  const winW = Math.round(W * 0.07);
+  const cols = W >= 640 ? 4 : 3, FR = Math.round(7 * k), DV = Math.round(5 * k), PAD = 4;
+  const shelfW = Math.round(W * (W >= 640 ? 0.5 : 0.58));
+  const shelfX = winW + Math.round(W * 0.05);
   const cubbyW = Math.floor((shelfW - FR * 2 - DV * (cols - 1)) / cols);
-  const innerH = Math.round(cubbyW * 0.82);
-  const MM = (innerH - 8) / 235;
+  const innerH = Math.round(cubbyW * 0.92);
+  const MM = (innerH - 6) / 235;
   const doneC = pack(toItems(zone.done, MM, innerH), cubbyW - PAD * 2);
-  const rows = Math.max(2, Math.ceil(doneC.length / cols));
-  const legH = Math.round(10 * k);
-  const shelfH = FR * 2 + rows * innerH + (rows - 1) * DV + legH;
-  const decoH = Math.round(78 * k);
-  const shelfTop = 18 + decoH;
-  const floorY = shelfTop + shelfH;
-  const chairW = Math.round(W * (W >= 640 ? 0.38 : 0.5)), chairH = Math.round(chairW * 170 / 220);
-  const chairX = Math.round(W * 0.06), chairBottom = floorY + Math.round(chairH * 0.95) + Math.round(26 * k);
-  const tableW = Math.round(chairW * 0.42), tableH = Math.round(chairH * 0.5);
-  const tableX = chairX + chairW + Math.round(4 * k), tableBottom = chairBottom - Math.round(6 * k);
-  const MMf = tableW / 250;                         // 테이블·바닥 책 크기
-  // 읽고 싶은 책 더미는 테이블 '뒤' 바닥에 (테이블에 살짝 가려지게)
-  const pileX = tableX + Math.round(tableW * 0.72), pileBottom = tableBottom - Math.round(tableH * 0.32);
-  const H = chairBottom + Math.round(30 * k);
+  const rows = Math.max(4, Math.ceil(doneC.length / cols));
+  const plinth = Math.round(8 * k);
+  const shelfH = FR * 2 + rows * innerH + (rows - 1) * DV + plinth;
+  const shelfTop = Math.round(22 * k);
+  const floorY = shelfTop + shelfH;                 // 책꽂이가 위~가운데 약 65%
+  const H = Math.round(floorY / 0.68);              // 아래 30%쯤이 앞쪽 바닥
+  // 오른쪽: 벽에 붙은 수납장 + 그 위 스탠드·읽고 싶은 책
+  const cabX = shelfX + shelfW + Math.round(W * 0.04), cabW = W - cabX - Math.round(W * 0.03);
+  const cabH = Math.round(cabW * 0.5), cabTop = floorY - cabH;
+  const lampW = Math.round(30 * k), lampH = Math.round(lampW * 2);
+  // 앞쪽: 오른쪽 아래 안락의자, 그 옆(왼쪽) C형 테이블
+  const chairW = Math.round(W * (W >= 640 ? 0.3 : 0.4)), chairH = Math.round(chairW * 170 / 220);
+  const chairX = W - chairW - Math.round(W * 0.03), chairBottom = H - Math.round(14 * k);
+  const tableW = Math.round(chairW * 0.42), tableH = Math.round(chairH * 0.58);
+  const tableX = chairX - tableW - Math.round(4 * k), tableBottom = chairBottom - Math.round(2 * k);
+  const tTop = tableBottom - tableH;
+  const MMf = tableW / 300;                          // 앞쪽 물건(책) 크기
 
-  // ── 책꽂이 칸
   let cells = "";
   for (let i = 0; i < rows * cols; i++) cells += `<div class="cubby" data-zone="done"><div class="cubby-in" style="height:${innerH}px">${(doneC[i] || []).map((it) => itemHtml(it, MM)).join("")}</div></div>`;
 
-  // ── 책꽂이 위 소품: 스탠드 · 액자 · 뜨개질 바구니 · 화분
-  const deco = (name, x, w, h, extra = "") => `<div class="deco ${name}" style="left:${Math.round(x)}px;top:${shelfTop - h + 2}px;width:${w}px;height:${h}px" ${extra}>${typeof ART[name] === "function" ? ART[name](lampOn) : ART[name]}</div>`;
-  const lw = Math.round(46 * k), lh = Math.round(lw * 92 / 60);
-  const fw = Math.round(40 * k), fh = Math.round(fw * 70 / 58);
-  const bw = Math.round(58 * k), bh = Math.round(bw * 58 / 74);
-  const pw = Math.round(40 * k), ph = Math.round(pw * 76 / 54);
-  let decor = deco("lamp", shelfX + shelfW * 0.04, lw, lh, `role="button" aria-label="스탠드 켜고 끄기" id="lampBtn"`)
-    + deco("frame", shelfX + shelfW * 0.27, fw, fh)
-    + deco("basket", shelfX + shelfW * 0.55, bw, bh)
-    + deco("plant", shelfX + shelfW - pw - shelfW * 0.04, pw, ph);
+  // 테이블 위: 읽고 있는 책을 눕혀서 + 머그컵
+  const mugW = Math.round(tableW * 0.26);
+  const deskBooks = zone.desk.length ? `<div class="pile">${zone.desk.map((b) => lyingEl(b, MMf)).join("")}</div>` : "";
+  const tableZone = `<div class="table-zone" data-zone="desk" style="left:${tableX - 4}px;width:${tableW + 8}px;top:${tTop - Math.round(chairH * 0.6)}px;height:${Math.round(chairH * 0.6) + 6}px">
+    <div class="table-books">${deskBooks}<span class="mug" style="width:${mugW}px;height:${Math.round(mugW * 30 / 34)}px">${ART.mug}</span></div></div>`;
 
-  // ── 미니 테이블 위: 읽고 있는 책 (2권까지 표지가 보이게 세우고, 나머지는 눕혀 쌓기)
-  const tTop = tableBottom - tableH;
-  const stand = zone.desk.slice(0, 2), rest = zone.desk.slice(2);
-  let onTable = stand.map((b, i) => { const d = bookDims(b, MMf); return `<div class="propped" style="transform:rotate(${i ? 4 : -5}deg)">${faceEl(b, d.w, d.h)}</div>`; }).join("");
-  if (rest.length) onTable += `<div class="pile">${rest.map((b) => lyingEl(b, MMf)).join("")}</div>`;
-  const tableZone = `<div class="table-zone" data-zone="desk" style="left:${tableX - 6}px;width:${tableW + 12}px;top:${tTop - Math.round(innerH * 1.1)}px;height:${Math.round(innerH * 1.1) + 4}px"><div class="table-books">${onTable}</div></div>`;
-
-  // ── 테이블 뒤 바닥: 읽고 싶은 책 더미 (너무 높아지면 옆에 한 더미 더)
-  const piles = [[]]; let ph2 = 0; const maxPile = Math.round(chairH * 0.55);
-  for (const b of zone.wish) { const t = bookDims(b, MMf).t; if (ph2 + t > maxPile && piles.at(-1).length) { piles.push([]); ph2 = 0; } piles.at(-1).push(b); ph2 += t; }
-  const pileW = Math.max(Math.round(70 * k), W - pileX - 6);
-  const pileZone = `<div class="pile-zone" data-zone="wish" style="left:${pileX - 4}px;width:${pileW}px;top:${pileBottom - maxPile - 10}px;height:${maxPile + 14}px">
-    ${piles.map((p) => `<div class="pile">${p.map((b) => lyingEl(b, MMf)).join("")}</div>`).join("")}</div>`;
+  // 수납장 위: 스탠드 + 읽고 싶은 책 더미
+  const piles = [[]]; let acc = 0; const maxPile = Math.round(innerH * 1.1);
+  const MMc = Math.min(MM * 1.05, (cabW - lampW - 14) / 240);
+  for (const b of zone.wish) { const t = bookDims(b, MMc).t; if (acc + t > maxPile && piles.at(-1).length) { piles.push([]); acc = 0; } piles.at(-1).push(b); acc += t; }
+  const pileZone = `<div class="pile-zone" data-zone="wish" style="left:${cabX + lampW + 6}px;width:${cabW - lampW - 8}px;top:${cabTop - maxPile - 6}px;height:${maxPile + 8}px">
+    ${piles.map((p) => `<div class="pile">${p.map((b) => lyingEl(b, MMc)).join("")}</div>`).join("")}</div>`;
 
   const editing = editMode && !f;
   let html = `<div class="shelf-bar">${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 바닥 책더미는 읽고 싶은 책, 책꽂이에 꽂으면 다 읽은 책이 돼요.</p>`;
+  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 수납장 위는 읽고 싶은 책, 책꽂이에 꽂으면 다 읽은 책이 돼요.</p>`;
   html += `<div class="room ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px;--floor:${floorY}px">
-    <div class="glow" style="left:${shelfX + shelfW * 0.04 + lw / 2}px;top:${shelfTop - lh * 0.6}px"></div>
-    <div class="lowshelf" style="left:${shelfX}px;top:${shelfTop}px;width:${shelfW}px;height:${shelfH}px;padding:${FR}px ${FR}px ${FR + legH}px;gap:${DV}px;grid-template-columns:repeat(${cols}, ${cubbyW}px)">${cells}</div>
-    ${decor}
+    <div class="window" style="left:0;top:${shelfTop - 4}px;width:${winW}px;height:${Math.round(shelfH * 0.8)}px">${ART.window}</div>
+    <div class="sunlight" style="left:${winW}px;top:${shelfTop - 4}px;width:${Math.round(W * 0.75)}px;height:${H - shelfTop}px"></div>
+    <div class="lowshelf" style="left:${shelfX}px;top:${shelfTop}px;width:${shelfW}px;height:${shelfH}px;padding:${FR}px ${FR}px ${FR + plinth}px;gap:${DV}px;grid-template-columns:repeat(${cols}, ${cubbyW}px)">${cells}</div>
+    <div class="deco cabinet" style="left:${cabX}px;top:${cabTop}px;width:${cabW}px;height:${cabH}px">${ART.cabinet}</div>
+    <div class="glow" style="left:${cabX + lampW / 2 + 4}px;top:${cabTop - lampH * 0.7}px"></div>
+    <div class="deco lamp" id="lampBtn" role="button" aria-label="스탠드 켜고 끄기" style="left:${cabX + 4}px;top:${cabTop - lampH + 2}px;width:${lampW}px;height:${lampH}px">${ART.lamp(lampOn)}</div>
     ${pileZone}
     <div class="deco chair" style="left:${chairX}px;top:${chairBottom - chairH}px;width:${chairW}px;height:${chairH}px">${ART.chair}</div>
     <div class="deco table" style="left:${tableX}px;top:${tTop}px;width:${tableW}px;height:${tableH}px">${ART.table}</div>
