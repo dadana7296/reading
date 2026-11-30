@@ -159,7 +159,7 @@
   <div id="addView" class="hidden">
     <div class="add-wrap">
       <div class="row">
-        <input class="field" id="searchInput" placeholder="책 제목 또는 ISBN" autocomplete="off" enterkeyhint="search">
+        <input class="field" id="searchInput" placeholder="제목 (저자랑 같이 써도 돼요) 또는 ISBN" autocomplete="off" enterkeyhint="search">
         <button class="btn primary" id="searchBtn">검색</button>
       </div>
       <div class="row" style="margin-top:8px">
@@ -432,6 +432,19 @@ function shrink(file, maxSide) {
 
 // ───────── 책 검색·추가 ─────────
 const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+async function searchOnce(title, author, pub) {
+  const p = new URLSearchParams();
+  if (title) p.set("title", title);
+  if (author) p.set("author", author);
+  if (pub) p.set("publisher", pub);
+  let results = (await api("/search?" + p)).results;
+  // 서버에서 한 번 거르고, 화면에서도 한 번 더 걸러요
+  if (author) results = results.filter((r) => norm(r.author + r.translator).includes(norm(author)));
+  if (pub) results = results.filter((r) => norm(r.publisher).includes(norm(pub)));
+  if ($("noEbook").checked) results = results.filter((r) => !r.ebook);
+  return results;
+}
+
 async function doSearch(q) {
   q = (q ?? $("searchInput").value).trim();
   const author = $("authorInput").value.trim();
@@ -443,21 +456,22 @@ async function doSearch(q) {
   try {
     let results;
     if (isDemo()) results = DEMO_SEARCH;
+    else if (isIsbn) results = (await api("/search?isbn=" + digits)).results;
     else {
-      const p = new URLSearchParams();
-      if (isIsbn) p.set("isbn", digits);
-      else {
-        if (q) p.set("title", q);
-        if (author) p.set("author", author);
-        if (pub) p.set("publisher", pub);
+      results = await searchOnce(q, author, pub);
+      // "모순 양귀자"처럼 한 칸에 제목과 저자를 같이 쓴 경우: 나눠서 다시 찾아보기
+      const words = q.split(/\s+/).filter(Boolean);
+      if (!results.length && words.length >= 2 && !author) {
+        const tries = [];
+        for (let i = words.length - 1; i >= 1; i--) {
+          tries.push([words.slice(0, i).join(" "), words.slice(i).join(" ")]); // 제목 + 저자
+          tries.push([words.slice(i).join(" "), words.slice(0, i).join(" ")]); // 저자 + 제목
+        }
+        for (const [t, a] of tries.slice(0, 4)) {
+          results = await searchOnce(t, a, pub);
+          if (results.length) break;
+        }
       }
-      results = (await api("/search?" + p)).results;
-    }
-    if (!isIsbn) {
-      // 서버에서 한 번 거르고, 화면에서도 한 번 더 걸러요
-      if (author) results = results.filter((r) => norm(r.author + r.translator).includes(norm(author)));
-      if (pub) results = results.filter((r) => norm(r.publisher).includes(norm(pub)));
-      if ($("noEbook").checked) results = results.filter((r) => !r.ebook);
     }
     renderResults(results, [q, author, pub].filter(Boolean).join(" / "));
   } catch (e) {
