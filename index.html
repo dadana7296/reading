@@ -134,8 +134,7 @@
   .lying .ht { font-family: var(--serif); font-size: 8px; font-weight: 700; white-space: nowrap; overflow: hidden; display: block; padding: 0 6px; line-height: inherit; }
   .bookcase .spine { flex: 0 0 auto; }
   .bookcase .spine .vt { font-size: clamp(7px, 1.6vw, 11px); padding: 6px 0 4px; }
-  .bookcase.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
-  .bookcase [data-id].dragging { opacity: .25; }
+
   .drop-before { box-shadow: -3px 0 0 var(--accent) !important; }
   .drop-after { box-shadow: 3px 0 0 var(--accent) !important; }
   .lying.drop-before { box-shadow: 0 3px 0 var(--accent) !important; }
@@ -163,6 +162,33 @@
   .face { transform: none; border-radius: 1px 2px 2px 1px; box-shadow: 0 1px 1px rgba(0,0,0,.3), 3px 4px 10px -2px rgba(0,0,0,.6); }
   .bookcase .spine { box-shadow: 0 1px 0 rgba(0,0,0,.3), 1px 0 0 rgba(0,0,0,.35), 0 4px 8px -3px rgba(0,0,0,.6); }
   .lying { box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15), 0 3px 6px -3px rgba(0,0,0,.5); }
+
+  /* 책상 (책장 바로 아래, 뒤판이 이어지는 붙박이 책상) */
+  .shelf-bar { justify-content: flex-end; min-height: 8px; }
+  .study { width: var(--w); max-width: calc(100% - 28px); margin: 8px auto 30px; position: relative; }
+  .study .bookcase { width: 100%; max-width: none; margin: 0; border-radius: 3px 3px 0 0; padding-bottom: 10px; }
+  .study .bookcase::after { display: none; }
+  .hutch { padding: 0 12px; background: linear-gradient(90deg, #4a2e1d, #6a4430 8%, #5c3a27 50%, #6a4430 92%, #4a2e1d); }
+  .desk-top { display: flex; align-items: flex-end; gap: 14px; padding: 0 14px 2px;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.35), transparent 30%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 7px, rgba(0,0,0,.05) 7px 9px, transparent 9px 15px),
+      linear-gradient(90deg, #2e1b10, #3d2516 30%, #382114 70%, #2b190f);
+    box-shadow: inset 0 8px 12px -6px rgba(0,0,0,.55); }
+  .desk-top .face { transform: rotate(-2deg); transform-origin: bottom left; }
+  .desk-top .face + .face { transform: rotate(1.5deg); }
+  .desk-slab { height: 18px; margin: 0 -18px; border-radius: 3px; position: relative; z-index: 2;
+    background: linear-gradient(180deg, #8a5d3f 0, #7a5137 4px, #5e3d27 100%); box-shadow: 0 6px 10px -2px rgba(40,22,10,.45); }
+  .desk-body { display: flex; justify-content: space-between; height: 120px; padding: 0 4px; }
+  .desk-body .leg { width: 16px; background: linear-gradient(90deg, #4a2e1d, #5e3d27); box-shadow: inset -2px 0 0 rgba(0,0,0,.2); }
+  .desk-body .drawers { width: 36%; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: #5e3d27;
+    box-shadow: 0 10px 16px -10px rgba(40,22,10,.5); }
+  .desk-body .drawers i { flex: 1; background: linear-gradient(180deg, #6f4a32, #5a3925); border-radius: 2px; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .desk-body .drawers i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 3px; margin: -1.5px 0 0 -11px; border-radius: 2px; background: #c9a46a; }
+  .study.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
+  .study [data-id].dragging { opacity: .25; }
+  .drop-zone { outline: 2px dashed rgba(255,230,180,.7); outline-offset: -4px; }
+  .dim { opacity: .18; }
 
   /* 아래 탭 */
   nav.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6;
@@ -400,9 +426,18 @@ function bookDims(b, MM) {
   return { h: Math.round(Math.min(h, 235 * MM)), w: Math.round(w), t: Math.round(t) };
 }
 
-function layoutShelf(list) {
+// ───────── 책장 + 책상 ─────────
+// 위 칸들: 다 읽은 책 / 책상 바로 위 칸: 읽고 싶은 책 / 책상 위: 읽고 있는 책
+const ZONE_STATUS = { done: "완독", wish: "읽고 싶은", desk: "읽는 중" };
+function zoneOf(b) {
+  if (b.status === "읽는 중") return "desk";
+  if (b.status === "완독" || b.status === "중단") return "done";
+  return "wish";
+}
+
+function shelfGeometry() {
   const box = $("shelf");
-  const avail = Math.max(300, box.clientWidth || innerWidth) - 28;   // 책장 바깥 여백
+  const avail = Math.max(300, box.clientWidth || innerWidth) - 28;
   const FRAME = 12, DIV = 10, PAD = 8;
   const cols = avail >= 980 ? 3 : 2;
   const cubbyW = Math.floor((avail - FRAME * 2 - DIV * (cols - 1)) / cols);
@@ -410,29 +445,36 @@ function layoutShelf(list) {
   // 사진 속 책장처럼 칸은 가로로 길게 (가로:세로 ≈ 1.8:1), 큰 책(235mm)이 칸 높이에 딱 맞게
   const innerH = Math.round(cubbyW / 1.8);
   const MM = (innerH - 12) / 235;
+  return { avail, cols, cubbyW, innerW, innerH, MM, deskW: cols * cubbyW + DIV * (cols - 1) - PAD * 2 };
+}
 
-  // 책 → 진열 단위로 (눕힌 책이 이어지면 한 더미로)
+function toItems(list, MM, maxH) {
   const items = [];
   for (const b of list) {
     const d = bookDims(b, MM), mode = displayOf(b);
     if (mode === "눕힘") {
       const last = items[items.length - 1];
-      if (last && last.type === "pile" && last.h + d.t <= innerH - 4) { last.books.push(b); last.h += d.t; last.w = Math.max(last.w, d.h); continue; }
+      if (last && last.type === "pile" && last.h + d.t <= maxH - 4) { last.books.push(b); last.h += d.t; last.w = Math.max(last.w, d.h); continue; }
       items.push({ type: "pile", books: [b], w: d.h, h: d.t });
-    } else if (mode === "전면") items.push({ type: "face", b, w: d.w, h: d.h, gap: 6 });
-    else items.push({ type: "spine", b, w: d.t, h: d.h, gap: 1 });
+    } else if (mode === "전면") items.push({ type: "face", b, w: d.w, h: d.h });
+    else items.push({ type: "spine", b, w: d.t, h: d.h });
   }
-  // 칸에 차례로 채우기
-  const cubbies = [[]], usedW = [0]; let used = 0;
+  return items;
+}
+function pack(items, width) {
+  const cubbies = [[]]; let used = 0;
   for (const it of items) {
     const need = it.w + (used ? (it.type === "spine" && cubbies.at(-1).at(-1)?.type === "spine" ? 1 : 10) : 0);
-    if (used && used + need > innerW) { cubbies.push([]); usedW.push(0); used = 0; }
+    if (used && used + need > width) { cubbies.push([]); used = 0; }
     used += used ? need : it.w;
-    usedW[usedW.length - 1] = used;
     cubbies.at(-1).push(it);
   }
-  const total = Math.max(cols * 4, Math.ceil(cubbies.length / cols) * cols); // 사진처럼 최소 4단
-  return { MM, cols, cubbyW, innerW, innerH, cubbies, usedW, total };
+  return cubbies;
+}
+function itemHtml(it, MM) {
+  if (it.type === "spine") return spineEl(it.b, it.w, it.h);
+  if (it.type === "face") return faceEl(it.b, it.w, it.h);
+  return `<div class="pile">${it.books.map((b) => lyingEl(b, MM)).join("")}</div>`;
 }
 
 function spineEl(b, w, h) {
@@ -457,43 +499,54 @@ function lyingEl(b, MM) {
     style="width:${d.h}px;height:${d.t}px;background:${c};color:${inkOn(c)}">${inner}</button>`;
 }
 
+
+let didScrollToDesk = false;
 function renderShelf() {
   const f = filterText.trim().toLowerCase();
-  let list = books.filter((b) => !f || (b.title + " " + b.author).toLowerCase().includes(f));
-  if (shelfFilter === "읽는 중") list = list.filter((b) => b.status === "읽는 중");
-  else if (shelfFilter === "다 읽음") list = list.filter((b) => b.status === "완독" || b.status === "중단");
-  else if (shelfFilter === "읽고 싶은") list = list.filter((b) => b.status === "읽고 싶은" || !STATUSES.includes(b.status));
-  list.sort(byShelfOrder);
+  const match = (b) => !f || (b.title + " " + b.author).toLowerCase().includes(f);
+  const sorted = books.slice().sort(byShelfOrder);
+  const zone = { done: [], wish: [], desk: [] };
+  for (const b of sorted) zone[zoneOf(b)].push(b);
+  const G = shelfGeometry();
 
-  const chips = ["전체", "읽는 중", "다 읽음", "읽고 싶은"].map((x) => `<button class="chip ${shelfFilter === x ? "on" : ""}" data-f="${x}">${x}</button>`).join("");
-  const canEdit = shelfFilter === "전체" && !f && list.length > 1;
-  let html = `<div class="shelf-bar"><div class="chips">${chips}</div>
-    ${canEdit ? `<button class="chip edit ${editMode ? "on" : ""}" id="editBtn">${editMode ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editMode && canEdit) html += `<p class="shelf-tip">책을 끌어서 원하는 자리에 놓고, 다 됐으면 완료를 눌러주세요.</p>`;
-  if (!list.length) {
-    html += `<div class="empty">${f ? `"${esc(filterText)}"에 맞는 책이 없어요.` : "아직 이 칸에 책이 없어요. 아래 책 추가에서 넣어주세요."}</div>`;
-    $("shelf").innerHTML = html; bindShelf(false); return;
-  }
-  const L = layoutShelf(list);
+  const doneC = pack(toItems(zone.done, G.MM, G.innerH), G.innerW);
+  const wishC = pack(toItems(zone.wish, G.MM, G.innerH), G.innerW);
+  const doneRows = Math.max(3, Math.ceil(doneC.length / G.cols));
+  const wishRows = Math.max(1, Math.ceil(wishC.length / G.cols));
+
+  const cubby = (items, z) => `<div class="cubby" data-zone="${z}"><div class="cubby-in" style="height:${G.innerH}px">${items.map((it) => itemHtml(it, G.MM)).join("")}</div></div>`;
   let cells = "";
-  for (let i = 0; i < L.total; i++) {
-    const items = L.cubbies[i] || [];
-    let inner = items.map((it) => {
-      if (it.type === "spine") return spineEl(it.b, it.w, it.h);
-      if (it.type === "face") return faceEl(it.b, it.w, it.h);
-      return `<div class="pile">${it.books.map((b) => lyingEl(b, L.MM)).join("")}</div>`;
-    }).join("");
-    cells += `<div class="cubby"><div class="cubby-in" style="height:${L.innerH}px">${inner}</div></div>`;
-  }
-  html += `<div class="bookcase ${editMode && canEdit ? "editing" : ""}" style="grid-template-columns:repeat(${L.cols}, ${L.cubbyW}px)">${cells}</div>`;
+  for (let i = 0; i < doneRows * G.cols; i++) cells += cubby(doneC[i] || [], "done");
+  for (let i = 0; i < wishRows * G.cols; i++) cells += cubby(wishC[i] || [], "wish");
+
+  // 책상 위: 3권까지는 표지가 보이게 세우고, 넘치면 옆에 눕혀 쌓아요
+  const deskH = Math.round(G.innerH * 1.05);
+  const standing = zone.desk.slice(0, 3), extra = zone.desk.slice(3);
+  let deskInner = standing.map((b) => { const d = bookDims(b, G.MM); return faceEl(b, d.w, d.h); }).join("");
+  if (extra.length) deskInner += `<div class="pile">${extra.map((b) => lyingEl(b, G.MM)).join("")}</div>`;
+
+  const editing = editMode && !f;
+  let html = `<div class="shelf-bar">${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
+  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 책상에 올리면 읽는 중, 바로 위 칸은 읽고 싶은 책, 그 위 칸들은 다 읽은 책이 돼요.</p>`;
+  html += `<div class="study ${editing ? "editing" : ""} ${f ? "searching" : ""}" style="--w:${G.cols * G.cubbyW + 10 * (G.cols - 1) + 24}px">
+    <div class="bookcase" style="grid-template-columns:repeat(${G.cols}, ${G.cubbyW}px)">${cells}</div>
+    <div class="hutch" data-zone="desk"><div class="desk-top" style="height:${deskH}px">${deskInner}</div></div>
+    <div class="desk"><div class="desk-slab"></div><div class="desk-body"><span class="leg"></span><span class="drawers"><i></i><i></i><i></i></span></div></div>
+  </div>`;
   $("shelf").innerHTML = html;
-  bindShelf(editMode && canEdit);
+  if (f) $("shelf").querySelectorAll(".study [data-id]").forEach((el) => { const b = books.find((x) => x.id === el.dataset.id); if (b && !match(b)) el.classList.add("dim"); });
+  bindShelf(editing);
+  // 처음 열 때는 책상이 보이게
+  if (!didScrollToDesk && books.length) {
+    didScrollToDesk = true;
+    const desk = $("shelf").querySelector(".desk");
+    if (desk && desk.getBoundingClientRect().bottom > innerHeight - 90) setTimeout(() => desk.scrollIntoView({ block: "end" }), 50);
+  }
 }
 
 function bindShelf(editing) {
-  $("shelf").querySelectorAll(".chip[data-f]").forEach((el) => (el.onclick = () => { shelfFilter = el.dataset.f; editMode = false; renderShelf(); }));
   if ($("editBtn")) $("editBtn").onclick = () => { editMode = !editMode; renderShelf(); };
-  $("shelf").querySelectorAll(".bookcase [data-id]").forEach((el) => {
+  $("shelf").querySelectorAll(".study [data-id]").forEach((el) => {
     el.onclick = () => { if (!ignoreClick && !editing) openDetail(el.dataset.id); };
     if (editing) el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginDrag(el, e); });
   });
@@ -515,73 +568,105 @@ function beginDrag(el, e) {
   Object.assign(ghost.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", zIndex: 40, pointerEvents: "none", margin: 0 });
   document.body.appendChild(ghost);
   el.classList.add("dragging");
-  drag = { el, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, id: el.dataset.id, pid: e.pointerId, target: null, after: false };
+  drag = { el, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, id: el.dataset.id, pid: e.pointerId, target: null, after: false, zone: null };
   try { navigator.vibrate && navigator.vibrate(12); } catch {}
 }
+function clearDropMarks() { document.querySelectorAll(".drop-before,.drop-after,.drop-zone").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-zone")); }
 function dragMove(e) {
   if (!drag || e.pointerId !== drag.pid) return;
   e.preventDefault();
   drag.ghost.style.left = e.clientX - drag.dx + "px";
   drag.ghost.style.top = e.clientY - drag.dy + "px";
   const hit = document.elementFromPoint(e.clientX, e.clientY);
-  const t = hit && hit.closest(".bookcase [data-id]");
-  document.querySelectorAll(".drop-before,.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
+  clearDropMarks();
+  const t = hit && hit.closest(".study [data-id]");
+  const z = hit && hit.closest("[data-zone]");
+  drag.target = null; drag.zone = z ? z.dataset.zone : null;
   if (t && t !== drag.el) {
     const r = t.getBoundingClientRect();
     const after = t.classList.contains("lying") ? e.clientY < r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
     t.classList.add(after ? "drop-after" : "drop-before");
     drag.target = t.dataset.id; drag.after = after;
-  } else drag.target = null;
+  } else if (z) z.classList.add("drop-zone");
   if (e.clientY < 70) window.scrollBy(0, -12);
   else if (e.clientY > innerHeight - 110) window.scrollBy(0, 12);
 }
 function dragEnd(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
   const { el, ghost, id, target, after } = drag;
+  let zone = drag.zone;
   drag = null;
   ghost.remove(); el.classList.remove("dragging");
-  document.querySelectorAll(".drop-before,.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
+  clearDropMarks();
   ignoreClick = true; setTimeout(() => (ignoreClick = false), 300);
-  if (!target) return;
-  const ids = books.slice().sort(byShelfOrder).map((b) => b.id).filter((x) => x !== id);
-  ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, id);
-  saveShelfOrder(ids, id);
+  const moved = books.find((b) => b.id === id);
+  if (!moved || (!target && !zone)) return;
+  const tb = target && books.find((b) => b.id === target);
+  if (tb) zone = zoneOf(tb);
+  // 옮긴 자리의 상태 (다 읽은 칸 안에서 옮길 땐 '중단'은 그대로)
+  let status = ZONE_STATUS[zone];
+  if (zone === "done" && moved.status === "중단") status = "중단";
+  const zoneIds = books.filter((b) => b.id !== id && zoneOf(b) === zone).sort(byShelfOrder).map((b) => b.id);
+  const pos = tb ? zoneIds.indexOf(target) + (after ? 1 : 0) : zoneIds.length;
+  zoneIds.splice(pos, 0, id);
+  moveBook(moved, zoneIds, status === moved.status ? null : status);
 }
 document.addEventListener("pointermove", dragMove, { passive: false });
 document.addEventListener("pointerup", dragEnd);
 document.addEventListener("pointercancel", dragEnd);
 
-async function saveShelfOrder(ids, movedId) {
-  const list = ids.map((id) => books.find((b) => b.id === id)).filter(Boolean);
-  const i = list.findIndex((b) => b.id === movedId);
-  const allHave = list.every((b) => orderOf(b) !== null);
-  let changes = [];
-  if (allHave && i >= 0) {
+// 한 권 옮기기: 순서 + (바뀌었으면) 상태를 노션에 한 번에 보내요
+async function moveBook(moved, ids, newStatus) {
+  const list = ids.map((x) => books.find((b) => b.id === x)).filter(Boolean);
+  const i = list.findIndex((b) => b.id === moved.id);
+  const others = list.filter((b) => b.id !== moved.id);
+  let batch = [];
+  let myOrder;
+  if (others.every((b) => orderOf(b) !== null)) {
     const prev = list[i - 1] ? orderOf(list[i - 1]) : null;
     const next = list[i + 1] ? orderOf(list[i + 1]) : null;
-    const o = prev === null ? next - 10 : next === null ? prev + 10 : (prev + next) / 2;
-    changes = [{ id: movedId, order: Math.round(o * 1000) / 1000 }];
+    myOrder = prev === null && next === null ? 10 : prev === null ? next - 10 : next === null ? prev + 10 : (prev + next) / 2;
+    myOrder = Math.round(myOrder * 1000) / 1000;
   } else {
-    changes = list.map((b, k) => ({ id: b.id, order: (k + 1) * 10 }));
+    // 순서 번호가 없는 책이 있으면 이 칸 책들에 한 번만 번호를 매겨요
+    list.forEach((b, k) => { if (b.id === moved.id) myOrder = (k + 1) * 10; else batch.push({ id: b.id, order: (k + 1) * 10 }); });
   }
-  // 화면에 먼저 반영
-  for (const c of changes) {
-    const b = books.find((x) => x.id === c.id);
-    if (serverVersion >= 3 && !isDemo()) b.order = c.order; else localOrder[c.id] = c.order;
+  const useServer = !isDemo() && serverVersion >= 3;
+  const setOrder = (b, o) => { if (useServer) b.order = o; else localOrder[b.id] = o; };
+  batch.forEach((c) => setOrder(books.find((b) => b.id === c.id), c.order));
+  const prevState = { status: moved.status, order: moved.order, start: moved.start, end: moved.end };
+  setOrder(moved, myOrder);
+  if (newStatus) {
+    moved.status = newStatus;
+    if (newStatus === "읽는 중" && !moved.start) moved.start = today();
+    if (newStatus === "완독" || newStatus === "중단") moved.end = today();
   }
   store.set("localOrder", localOrder);
   if (isDemo()) { store.set("demoBooks", books); renderShelf(); return; }
   store.set("booksCache", books);
   renderShelf();
-  if (serverVersion < 3) { toast("이 기기에만 저장했어요. 서버 코드를 새로 바꾸면 노션에도 저장돼요"); return; }
-  try {
-    for (let k = 0; k < changes.length; k += 40) {
-      await api("/books/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: changes.slice(k, k + 40) }) });
-    }
-    toast("책 순서를 저장했어요");
-  } catch (e) {
-    toast("순서 저장 실패: " + e.message, true);
+  if (!useServer) {
+    if (newStatus) await changeBookQuiet(moved, { status: newStatus });
+    toast("순서는 이 기기에만 저장했어요. 몇 분 뒤 새로고침하면 노션에도 저장돼요");
+    return;
   }
+  try {
+    for (let k = 0; k < batch.length; k += 40) {
+      await api("/books/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: batch.slice(k, k + 40) }) });
+    }
+    const patch = { order: myOrder, ...(newStatus ? { status: newStatus } : {}) };
+    const { book } = await api("/books/" + moved.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    replaceBook(book);
+    toast(newStatus ? `「${newStatus === "읽고 싶은" ? "읽고 싶은 책" : newStatus}」으로 옮겼어요` : "자리를 옮겼어요");
+  } catch (err) {
+    Object.assign(moved, prevState);
+    renderShelf();
+    toast("저장 실패: " + err.message, true);
+  }
+}
+async function changeBookQuiet(b, patch) {
+  try { const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }); replaceBook(book); }
+  catch (e) { toast("상태 저장 실패: " + e.message, true); }
 }
 
 async function loadBooks() {
