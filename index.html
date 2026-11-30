@@ -282,6 +282,23 @@
   .room2.editing .pic.prop { touch-action: none; cursor: grab; animation: wiggle 1.1s ease-in-out infinite; }
   .room2 .pic.prop.dragging { opacity: .25; }
   .srow.free { display: block; padding: 0 !important; }
+  #recapView { padding: 4px 4px 120px; }
+  .recap-year { font-family: "Gowun Batang", serif; font-size: 22px; margin: 18px 4px 6px; }
+  .recap-year span { font-family: inherit; font-size: 14px; color: var(--sub); font-weight: 500; margin-left: 6px; }
+  .recap-month { background: #fbf8f2; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; margin: 10px 0 14px; }
+  .recap-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .recap-head h3 { margin: 0; font-size: 17px; }
+  .recap-head span { color: var(--sub); font-size: 13px; }
+  .recap-pile { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+  .recap-book { line-height: 0; margin-top: -1px; }
+  .recap-book .lying { box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .recap-book .lying .ht { font-size: 11px; text-align: center; padding: 0 10px; text-overflow: ellipsis; }
+  .recap-plank { height: 8px; margin: 0 8%; border-radius: 3px; background: linear-gradient(#c9945f, #a8733f); box-shadow: 0 4px 6px -3px rgba(90,55,20,.35); }
+  .recap-list { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14px; }
+  .recap-list li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px dashed var(--line); }
+  .recap-list li:first-child { border-top: 0; }
+  .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
+  .recap-list span { color: var(--sub); flex: none; }
   .size-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
   .size-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; color: var(--sub); font-size: 14px; }
   .size-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
@@ -332,7 +349,7 @@
   nav.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6;
     display: flex; gap: 2px; padding: 5px; background: rgba(255,255,255,.94); backdrop-filter: blur(12px);
     border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
-  nav.tabs button { border: 0; background: none; border-radius: 999px; padding: 10px 22px; font-weight: 600; font-size: 15px; color: var(--sub); }
+  nav.tabs button { white-space: nowrap; border: 0; background: none; border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 15px; color: var(--sub); }
   nav.tabs button.on { background: var(--ink); color: #fff; }
 
   /* 책 추가 */
@@ -421,6 +438,7 @@
   </div>
 
   <!-- 책 추가 -->
+  <div id="recapView" class="hidden"></div>
   <div id="addView" class="hidden">
     <div class="add-wrap">
       <div class="row">
@@ -450,6 +468,7 @@
 
 <nav class="tabs">
   <button id="tabShelf" class="on">책장</button>
+  <button id="tabRecap">결산</button>
   <button id="tabAdd">책 추가</button>
 </nav>
 
@@ -1618,19 +1637,73 @@ function openSettings() {
   };
 }
 
+// ───────── 월별 결산: 다 읽은 책을 달마다 쌓아요 ─────────
+function renderRecap() {
+  const box = $("recapView");
+  if (!box || box.classList.contains("hidden")) return;
+  const done = books.filter((b) => b.status === "완독");
+  if (!done.length) { box.innerHTML = `<p class="empty">아직 다 읽은 책이 없어요. 책을 '완독'으로 바꾸면 그 달에 쌓여요.</p>`; return; }
+  const groups = new Map();
+  for (const b of done) {
+    const k = /^\d{4}-\d{2}/.test(b.end || "") ? b.end.slice(0, 7) : "none";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(b);
+  }
+  const keys = [...groups.keys()].sort((a, b) => (a === "none" ? 1 : b === "none" ? -1 : b.localeCompare(a)));
+  const W = Math.min(box.clientWidth || innerWidth, 720);
+  const MM = Math.min(1.05, (W * 0.5) / 230); // 가장 큰 책(약 230mm)이 화면 절반쯤
+  const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  let html = "", lastYear = "";
+  for (const k of keys) {
+    const list = groups.get(k).sort((a, b) => String(a.end || "").localeCompare(String(b.end || "")));
+    if (k !== "none") {
+      const y = k.slice(0, 4);
+      if (y !== lastYear) {
+        const n = done.filter((b) => String(b.end || "").startsWith(y)).length;
+        html += `<h2 class="recap-year">${y}년 <span>${n}권</span></h2>`;
+        lastYear = y;
+      }
+    }
+    const label = k === "none" ? "다 읽은 날짜 없음" : `${+k.slice(5, 7)}월`;
+    // 먼저 다 읽은 책이 맨 아래
+    const pile = list.map((b) => `<div class="recap-book" style="transform:translateX(${(hash(b.id) % 9)}px) rotate(${((hash(b.title) % 5) / 4).toFixed(2)}deg)">${recapBook(b, MM)}</div>`).reverse().join("");
+    html += `<section class="recap-month">
+      <div class="recap-head"><h3>${label}</h3><span>${list.length}권</span></div>
+      <div class="recap-pile">${pile}</div>
+      <div class="recap-plank"></div>
+      <ul class="recap-list">${list.map((b) => `<li><button data-open="${esc(b.id)}">${esc(b.title)}</button>${b.end ? `<span>${+b.end.slice(8, 10)}일</span>` : ""}</li>`).join("")}</ul>
+    </section>`;
+  }
+  box.innerHTML = html;
+  box.querySelectorAll("[data-id],[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.id || el.dataset.open)));
+}
+// 결산용 눕힌 책: 제목이 읽히게 두께를 조금 과장
+function recapBook(b, MM) {
+  const d = bookDims(b, MM), c = colorOf(b.title), t = Math.max(18, Math.round(d.t * 1.6));
+  const inner = b.spine
+    ? `<span class="rot" style="width:${t}px;height:${d.h}px"><img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)"></span>`
+    : `<span class="ht">${esc(b.title)}</span>`;
+  return `<button class="lying" data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="width:${d.h}px;height:${t}px;background:${c};color:${inkOn(c)};line-height:${t}px">${inner}</button>`;
+}
+{ const base = renderShelf; renderShelf = function () { base(); renderRecap(); }; }
+
 // ───────── 화면 전환 ─────────
 function showTab(which) {
   $("shelfView").classList.toggle("hidden", which !== "shelf");
   $("addView").classList.toggle("hidden", which !== "add");
+  $("recapView").classList.toggle("hidden", which !== "recap");
   $("tabShelf").classList.toggle("on", which === "shelf");
   $("tabAdd").classList.toggle("on", which === "add");
-  $("title").textContent = which === "shelf" ? "나의 책장" : "책 추가";
+  $("tabRecap").classList.toggle("on", which === "recap");
+  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "다 읽은 책 결산" }[which];
+  if (which === "recap") renderRecap();
   if (which !== "add") stopScan();
   if (which === "add") setTimeout(() => $("searchInput").focus(), 50);
   window.scrollTo(0, 0);
 }
 $("tabShelf").onclick = () => showTab("shelf");
 $("tabAdd").onclick = () => showTab("add");
+$("tabRecap").onclick = () => showTab("recap");
 $("settingsBtn").onclick = openSettings;
 $("findBtn").onclick = () => { const box = $("filterBox"); box.classList.toggle("hidden"); if (!box.classList.contains("hidden")) $("filterInput").focus(); else { $("filterInput").value = ""; filterText = ""; renderShelf(); } };
 $("refreshBtn").onclick = () => { loadBooks(); toast("새로 불러왔어요"); };
