@@ -281,6 +281,9 @@
   .room2.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
   .room2.editing .pic.prop { touch-action: none; cursor: grab; animation: wiggle 1.1s ease-in-out infinite; }
   .room2 .pic.prop.dragging { opacity: .25; }
+  .srow.free { display: block; padding: 0 !important; }
+  .srow.free .slot { position: absolute; bottom: 0; top: auto; height: auto; display: flex; align-items: flex-end; pointer-events: none; }
+  .srow.free .slot > * { pointer-events: auto; }
   .room2 [data-id].dragging { opacity: .25; }
   .drop-caret { position: absolute; z-index: 12; width: 3px; border-radius: 2px; background: #2c4a78; box-shadow: 0 0 0 2px rgba(255,255,255,.7); pointer-events: none; display: none; }
   .room2 .srow.drop-zone { outline: none; }
@@ -730,7 +733,20 @@ let propsOff = new Set(store.get("propsOff", []));
 let furn = store.get("furn", {});
 // 책장 소품 자리: { 이름: { zone: "done"|"wish", order } } — 책과 같은 순서 번호 체계
 let propPos = store.get("propPos", null);
-let shelfCount = store.get("shelfCount", 3); // 다 읽은 책 칸 수 (최소 3)
+let shelfCount = store.get("shelfCount", 3);
+// 책장 위 물건의 가로 위치 (칸 너비 대비 비율, 왼쪽 끝 기준) — 없으면 앞 물건에 붙여 놓음
+let xPos = store.get("xPos", null);
+let shelfGeom = { usable: 1 };
+function initPropX(SP, usable, capOf) {
+  if (xPos) return;
+  xPos = {};
+  const f = (px) => Math.max(0, Math.round((px / usable) * 1000) / 1000);
+  xPos["p:house"] = f(capOf(0) - SP.house[0]);
+  xPos["p:landscape"] = f(usable * 0.4); xPos["p:cat"] = f(usable * 0.4 + SP.landscape[0] + 14);
+  xPos["p:plant"] = f(usable * 0.45);
+  xPos["p:basket"] = f(usable * 0.3); xPos["p:leaf"] = f(usable * 0.3 + SP.basket[0] + 30);
+  store.set("xPos", xPos);
+} // 다 읽은 책 칸 수 (최소 3)
 
 // 처음 한 번: 지금 보이는 배치(소품 고정 자리)를 그대로 순서 번호로 옮겨 적어요.
 // 이후 새로 들어온 책은 다 읽은 칸 맨 끝에 붙어요.
@@ -838,19 +854,30 @@ function renderShelf() {
     return its.sort((p, q) => (p.ord ?? Infinity) - (q.ord ?? Infinity));
   };
   const gapBetween = (p, q) => (p.type === "spine" && q.type === "spine" ? 1 : p.type === "prop" || q.type === "prop" ? 14 : 8);
+  // 가로 위치: 놓은 자리(xPos, 칸 너비 대비 비율)를 지키되 앞 물건과 겹치면 오른쪽으로 밀어요
+  const keyOfItem = (it) => (it.type === "prop" ? "p:" + it.name : (it.b || it.books[0]).id);
+  initPropX(SHELF_PROPS, usable, capOf);
+  const wantX = (it) => { const f = xPos[keyOfItem(it)]; return f == null ? null : Math.round(f * usable); };
   const shelves = [[]]; let used = 0;
   for (const it of seq("done", zone.done)) {
     const want = it.ord == null ? shelves.length - 1 : Math.max(0, Math.floor(it.ord / 1000));
     while (shelves.length - 1 < want) { shelves.push([]); used = 0; }
     let cur = shelves.at(-1);
-    const need = it.w + (cur.length ? gapBetween(cur.at(-1), it) : 0);
-    if (cur.length && used + need > capOf(shelves.length - 1)) { shelves.push([]); cur = shelves.at(-1); used = 0; }
-    used += cur.length ? need : it.w; cur.push(it);
+    const cap = capOf(shelves.length - 1);
+    const minL = cur.length ? used + gapBetween(cur.at(-1), it) : 0;
+    let L = Math.max(minL, wantX(it) ?? 0);
+    if (L + it.w > cap && minL + it.w <= cap) L = cap - it.w; // 끝에 살짝 넘치면 안쪽으로
+    if (cur.length && L + it.w > cap) {
+      shelves.push([]); cur = shelves.at(-1); used = 0;
+      const wx = wantX(it); L = wx != null && wx + it.w <= capOf(shelves.length - 1) ? wx : 0;
+    }
+    it.l = L; used = L + it.w; cur.push(it);
   }
   // 칸 수: 직접 늘린 만큼은 비어 있어도 유지
   while (shelves.length < Math.max(3, shelfCount)) shelves.push([]);
   const lastEmpty = shelves.length > 3 && shelves.at(-1).length === 0;
   const wishSeq = seq("wish", zone.wish);
+  { let u = 0, prevIt = null; for (const it of wishSeq) { const L = Math.max(prevIt ? u + gapBetween(prevIt, it) : 0, Math.min(wantX(it) ?? 0, usable - it.w)); it.l = L; u = L + it.w; prevIt = it; } }
 
   // 세로 배치: 위에서부터 다 읽은 칸들 → 읽고 싶은 칸 → 아래 빈 판
   const hangH = sz(1.25), top = Math.round(hangH * 0.45);
@@ -868,24 +895,19 @@ function renderShelf() {
   const tX = clampX(furn.table, tW, chairX - Math.round(tW * 0.62)), tBottom = chairBottom - Math.round(6 * k), tTop = tBottom - tH;
   const H = chairBottom + sz(0.45);
 
-  // 칸 그리기: 책 묶음과 소품을 덩어리로 나눠 칸 안에 고르게 벌려 놓아요
-  const rowInner = (its) => {
-    const groups = []; let g = null;
-    for (const it of its) {
-      const kind = it.type === "prop" ? "p" : "b";
-      if (!g || g.kind !== kind) { g = { kind, list: [] }; groups.push(g); }
-      g.list.push(it);
-    }
-    return groups.map((gr) => `<div class="grp">${gr.list.map((it) => (it.type === "prop" ? it.html() : itemHtml(it, MM))).join("")}</div>`).join("");
-  };
+  // 칸 그리기: 물건마다 정해진 가로 위치에 세워요 (사이 빈 공간 유지)
+  const padBase = Math.round(innerW * 0.025);
+  const rowInner = (its, padL) => its.map((it) => `<div class="slot" style="left:${padL + it.l}px">${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div>`).join("");
+  shelfGeom = { usable };
   let rowsHtml = "";
   shelves.forEach((its, i) => {
-    rowsHtml += `<div class="srow" data-zone="done" style="top:${rowsY[i] - rowH}px;height:${rowH}px;${i === 0 && hangGap ? `padding-left:${hangGap}px;` : ""}">${rowInner(its)}</div>
+    const padL = padBase + (i === 0 ? hangGap : 0);
+    rowsHtml += `<div class="srow free" data-zone="done" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${rowInner(its, padL)}</div>
       <div class="plank" style="top:${rowsY[i]}px;height:${plank}px"></div><div class="led" style="top:${rowsY[i] + plank}px;height:${sz(0.75)}px"></div>`;
   });
   // 바구니 바로 위 칸: 읽고 싶은 책
   const wi = rowsY.length - 1;
-  rowsHtml += `<div class="srow low" data-zone="wish" style="top:${rowsY[wi] - rowH}px;height:${rowH}px">${rowInner(wishSeq)}</div>
+  rowsHtml += `<div class="srow low free" data-zone="wish" data-padl="${padBase}" style="top:${rowsY[wi] - rowH}px;height:${rowH}px">${rowInner(wishSeq, padBase)}</div>
     <div class="plank" style="top:${rowsY[wi]}px;height:${plank}px"></div><div class="led" style="top:${rowsY[wi] + plank}px;height:${sz(0.6)}px"></div>`;
 
   // 테이블: 눕힌 책 + 머그
@@ -1010,7 +1032,7 @@ function dragMove(e) {
   const room = document.querySelector(".room2");
   const caret = room && (room.querySelector(".drop-caret") || room.appendChild(Object.assign(document.createElement("div"), { className: "drop-caret" })));
   if (caret) caret.style.display = "none";
-  drag.target = null; drag.zone = null; drag.row = -1;
+  drag.target = null; drag.zone = null; drag.row = -1; drag.dropX = null;
   const R = (el) => el.getBoundingClientRect();
   const others = (box) => [...box.querySelectorAll("[data-id],[data-prop]")].filter((el) => el !== drag.el);
   const isProp = drag.id.startsWith("p:");
@@ -1044,11 +1066,15 @@ function dragMove(e) {
       // 손가락 x 위치 기준으로 끼울 자리 (책 가운데보다 왼쪽이면 그 책 앞)
       const ls = others(best).filter((el, i, arr) => arr.findIndex((o) => Math.abs(R(o).left - R(el).left) < 2) === i);
       const rr = R(best), rm = R(room);
-      let gapX;
-      const nxt = ls.find((el) => x < R(el).left + R(el).width / 2);
-      if (nxt) { drag.target = keyOf(nxt); drag.after = false; gapX = R(nxt).left - 2; }
-      else if (ls.length) { const last = ls.at(-1); drag.target = keyOf(last); drag.after = true; gapX = R(last).right + 1; }
-      else gapX = x;
+      // 놓을 가로 위치 = 끌고 있는 책의 왼쪽 끝 (칸 안쪽 기준)
+      const gw = drag.el.getBoundingClientRect().width, gl = x - drag.dx, gc = gl + gw / 2;
+      const padl = +best.dataset.padl || 0;
+      const maxX = rr.width - padl - rr.width * 0.03 - gw - 2;
+      drag.dropX = Math.max(0, Math.min(maxX, gl - rr.left - padl));
+      const nxt = ls.find((el) => gc < R(el).left + R(el).width / 2);
+      if (nxt) { drag.target = keyOf(nxt); drag.after = false; }
+      else if (ls.length) { const last = ls.at(-1); drag.target = keyOf(last); drag.after = true; }
+      const gapX = rr.left + padl + drag.dropX;
       if (caret) Object.assign(caret.style, { display: "block", left: gapX - rm.left - 1.5 + "px", top: rr.top - rm.top + rr.height * 0.12 + "px", height: rr.height * 0.88 + "px" });
       key = drag.zone + drag.row + ":" + drag.target + drag.after;
     }
@@ -1059,7 +1085,7 @@ function dragMove(e) {
 }
 function dragEnd(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
-  const { el, ghost, id, target, after, row } = drag;
+  const { el, ghost, id, target, after, row, dropX } = drag;
   let zone = drag.zone;
   drag = null;
   ghost.remove(); el.classList.remove("dragging");
@@ -1073,7 +1099,7 @@ function dragEnd(e) {
   let status = moved ? ZONE_STATUS[zone] : null;
   if (moved && zone === "done" && moved.status === "중단") status = "중단";
   const newStatus = moved && status !== moved.status ? status : null;
-  if (zone === "done" || zone === "wish") { placeInRows(zone, zone === "done" ? row : 0, target, after, id, newStatus); return; }
+  if (zone === "done" || zone === "wish") { placeInRows(zone, zone === "done" ? row : 0, target, after, id, newStatus, dropX); return; }
   // 테이블 (읽는 중 책더미)
   const zoneIds = books.filter((b) => b.id !== id && zoneOf(b) === zone).sort(byShelfOrder).map((b) => b.id);
   const ti = target ? zoneIds.indexOf(target) : -1;
@@ -1087,7 +1113,8 @@ document.addEventListener("pointercancel", dragEnd);
 // 한 권 옮기기: 순서 + (바뀌었으면) 상태를 노션에 한 번에 보내요
 // 책장 칸에 놓기 (책·소품 공통): 놓은 칸과 자리에 맞게 순서 번호를 정해요 (바꿔야 하는 것만 다시 매김)
 // 다 읽은 칸은 천의 자리가 칸 번호, 읽고 싶은 칸은 한 줄이라 범위 제한 없음
-function placeInRows(zone, R, target, after, movedKey, newStatus) {
+function placeInRows(zone, R, target, after, movedKey, newStatus, dropX) {
+  if (dropX != null && shelfGeom.usable > 1) { xPos[movedKey] = Math.round((dropX / shelfGeom.usable) * 1000) / 1000; store.set("xPos", xPos); }
   const rowsEl = [...document.querySelectorAll(`.room2 .srow[data-zone="${zone}"]`)];
   const rows = rowsEl.map((r) => [...new Set([...r.querySelectorAll("[data-id],[data-prop]")].map(keyOf))].filter((x) => x !== movedKey));
   while (rows.length <= R) rows.push([]);
