@@ -483,7 +483,11 @@ async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
     const m = (await r.text()).match(/APP_VERSION = "([^"]+)"/);
-    if (m && m[1] !== APP_VERSION) location.reload();
+    if (m && m[1] !== APP_VERSION) {
+      // 새로고침이 반복되지 않게 30초에 한 번만
+      let last = 0; try { last = +sessionStorage.getItem("updReload") || 0; } catch {}
+      if (Date.now() - last > 30000) { try { sessionStorage.setItem("updReload", Date.now()); } catch {} location.reload(); }
+    }
   } catch {}
 }
 if (location.protocol.startsWith("http")) {
