@@ -945,7 +945,9 @@ function dragMove(e) {
   let key = "none";
   // 1) 테이블 위
   const tz = document.querySelector(".table-zone"), tr = tz && R(tz);
-  if (tr && x >= tr.left - 10 && x <= tr.right + 10 && y >= tr.top - 20 && y <= tr.bottom + 10) {
+  // 책장 칸 안에 정확히 있으면 칸이 우선 (테이블 영역이 맨 아래 칸과 겹칠 때)
+  const inShelf = [...document.querySelectorAll(".room2 .srow")].some((r) => { const q = R(r); return x >= q.left && x <= q.right && y >= q.top && y <= q.bottom + 4; });
+  if (!inShelf && tr && x >= tr.left - 10 && x <= tr.right + 10 && y >= tr.top - 20 && y <= tr.bottom + 10) {
     drag.zone = "desk"; tz.classList.add("drop-zone");
     const ls = others(tz);
     // 위에서 아래로 쌓인 순서: 손가락보다 아래 있는 첫 책 위에 놓기
