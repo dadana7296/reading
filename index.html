@@ -477,6 +477,19 @@
 <input type="file" id="fileInput" accept="image/*" class="hidden">
 
 <script>
+// 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
+const APP_VERSION = "2026-12-01a";
+async function checkUpdate() {
+  try {
+    const r = await fetch(location.href.split("#")[0], { cache: "reload" });
+    const m = (await r.text()).match(/APP_VERSION = "([^"]+)"/);
+    if (m && m[1] !== APP_VERSION) location.reload();
+  } catch {}
+}
+if (location.protocol.startsWith("http")) {
+  checkUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+}
 "use strict";
 // ───────── 설정 저장 (브라우저 저장소가 막혀도 앱은 돌아가게) ─────────
 const store = {
