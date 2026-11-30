@@ -260,7 +260,7 @@ function coverHtml(b, cls = "") {
   const s = parseSize(b.size);
   const ratio = s ? s.h / s.w : 1.45;
   const inner = b.cover
-    ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="this.remove()">`
+    ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">`
     : `<div class="ph" style="background:${colorOf(b.title)}">${esc(b.title)}<small>${esc(b.author)}</small></div>`;
   return `<button class="cover ${cls}" data-id="${esc(b.id)}" style="aspect-ratio:1/${ratio.toFixed(3)}">${inner}</button>`;
 }
@@ -269,10 +269,19 @@ function spineHtml(b) {
   const h = Math.round(Math.min(184, Math.max(140, (s ? s.h : 205) * 0.82)));
   const w = Math.round(Math.min(46, Math.max(16, 10 + (b.pages || 280) * 0.05)));
   const inner = b.spine
-    ? `<img src="${esc(b.spine)}" alt="${esc(b.title)}" loading="lazy" onload="fitSpine(this)">`
+    ? `<img src="${esc(b.spine)}" alt="${esc(b.title)}" loading="lazy" onload="fitSpine(this)" onerror="imgFailed(this)">`
     : `<span class="vt">${esc(b.title)}</span>`;
   return `<div class="slot"><button class="spine ${b.status === "중단" ? "stopped" : ""}" data-id="${esc(b.id)}"
     style="height:${h}px;width:${w}px;background:${colorOf(b.title)}" title="${esc(b.title)}">${inner}</button></div>`;
+}
+
+// 노션 이미지 주소는 1시간쯤 지나면 만료돼요. 이미지가 안 뜨면 새 주소를 한 번 받아와요.
+let refreshedForImages = false;
+function imgFailed(img) {
+  img.remove();
+  if (refreshedForImages || isDemo()) return;
+  refreshedForImages = true;
+  setTimeout(loadBooks, 300);
 }
 
 // 책등 이미지가 있으면 그 이미지의 실제 비율대로 두께를 맞춰요 (찌그러지지 않게)
