@@ -282,8 +282,8 @@
   .room2.editing .pic.prop { touch-action: none; cursor: grab; animation: wiggle 1.1s ease-in-out infinite; }
   .room2 .pic.prop.dragging { opacity: .25; }
   .srow.free { display: block; padding: 0 !important; }
-  .srow.free .slot { position: absolute; bottom: 0; top: auto; height: auto; display: flex; align-items: flex-end; pointer-events: none; }
-  .srow.free .slot > * { pointer-events: auto; }
+  .srow.free .spot { position: absolute; bottom: 0; display: flex; align-items: flex-end; pointer-events: none; }
+  .srow.free .spot > * { pointer-events: auto; }
   .room2 [data-id].dragging { opacity: .25; }
   .drop-caret { position: absolute; z-index: 12; width: 3px; border-radius: 2px; background: #2c4a78; box-shadow: 0 0 0 2px rgba(255,255,255,.7); pointer-events: none; display: none; }
   .room2 .srow.drop-zone { outline: none; }
@@ -897,7 +897,7 @@ function renderShelf() {
 
   // 칸 그리기: 물건마다 정해진 가로 위치에 세워요 (사이 빈 공간 유지)
   const padBase = Math.round(innerW * 0.025);
-  const rowInner = (its, padL) => its.map((it) => `<div class="slot" style="left:${padL + it.l}px">${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div>`).join("");
+  const rowInner = (its, padL) => its.map((it) => `<div class="spot" style="left:${padL + it.l}px">${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div>`).join("");
   shelfGeom = { usable };
   let rowsHtml = "";
   shelves.forEach((its, i) => {
