@@ -1,0 +1,254 @@
+// 독서앱 중계 서버 (Cloudflare Worker)
+// 웹페이지 ↔ 국립중앙도서관 / 노션 사이를 이어주고, API 키를 숨겨서 보관합니다.
+//
+// 클라우드플레어 "변수 및 비밀(Variables and Secrets)"에 넣을 값:
+//   NLK_KEY      : 국립중앙도서관 인증키
+//   NOTION_TOKEN : 노션 연결 키 (ntn_ 로 시작)
+//   APP_TOKEN    : 앱 비밀번호 (아무 문자열. 앱 설정에도 똑같이 입력)
+
+const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
+const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
+const NOTION_VERSION = "2022-06-28";
+const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,X-App-Token,X-File-Name",
+};
+
+export default {
+  async fetch(req, env) {
+    if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+    try {
+      if (!env.APP_TOKEN || req.headers.get("X-App-Token") !== env.APP_TOKEN) {
+        return json({ error: "앱 비밀번호가 맞지 않아요" }, 401);
+      }
+      const url = new URL(req.url);
+      const parts = url.pathname.split("/").filter(Boolean);
+
+      if (req.method === "GET" && parts[0] === "ping") return json({ ok: true });
+      if (req.method === "GET" && parts[0] === "search") return json(await search(url, env));
+      if (parts[0] === "books") {
+        if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
+        if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
+        if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
+        if (req.method === "POST" && parts.length === 3 && parts[2] === "image") {
+          return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env));
+        }
+      }
+      return json({ error: "없는 주소예요" }, 404);
+    } catch (e) {
+      return json({ error: String(e.message || e) }, 500);
+    }
+  },
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+// ───────── 국립중앙도서관 검색 ─────────
+async function search(url, env) {
+  const isbn = (url.searchParams.get("isbn") || "").replace(/[^0-9Xx]/g, "");
+  const title = (url.searchParams.get("title") || "").trim();
+  if (!isbn && !title) throw new Error("검색어가 없어요");
+  const q = new URLSearchParams({
+    cert_key: env.NLK_KEY,
+    result_style: "json",
+    page_no: "1",
+    page_size: isbn ? "5" : "30",
+  });
+  if (isbn) q.set("isbn", isbn);
+  else q.set("title", title);
+  const res = await fetch("https://www.nl.go.kr/seoji/SearchApi.do?" + q);
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("국립중앙도서관 응답을 읽지 못했어요");
+  }
+  const seen = new Set();
+  const results = [];
+  for (const d of data.docs || []) {
+    const isbn13 = d.EA_ISBN || "";
+    if (!d.TITLE || (isbn13 && seen.has(isbn13))) continue;
+    seen.add(isbn13);
+    const { author, translator } = splitAuthor(d.AUTHOR || "");
+    results.push({
+      title: d.TITLE.trim(),
+      author,
+      translator,
+      publisher: (d.PUBLISHER || "").trim(),
+      isbn: isbn13,
+      pages: parseInt(d.PAGE, 10) || null,
+      size: (d.BOOK_SIZE || "").trim(),
+      date: d.REAL_PUBLISH_DATE || d.PUBLISH_PREDATE || "",
+      ebook: d.EBOOK_YN === "Y",
+      edition: d.EDITION_STMT || "",
+    });
+  }
+  return { results };
+}
+
+function splitAuthor(raw) {
+  const author = [];
+  const translator = [];
+  for (const p of raw.split(/[;,]/).map((s) => s.trim()).filter(Boolean)) {
+    if (/(옮김|역|번역)$/.test(p)) translator.push(p.replace(/\s*(옮김|역|번역)$/, ""));
+    else author.push(p.replace(/\s*(지음|저|글|著)$/, ""));
+  }
+  return { author: author.join(", "), translator: translator.join(", ") };
+}
+
+// ───────── 노션 ─────────
+async function notion(env, path, method = "GET", body) {
+  const res = await fetch("https://api.notion.com/v1/" + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + env.NOTION_TOKEN,
+      "Notion-Version": NOTION_VERSION,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error("노션 오류: " + (data.message || res.status));
+  return data;
+}
+
+const txt = (p) => (p && (p.rich_text || p.title) || []).map((t) => t.plain_text).join("");
+const fileList = (p) =>
+  ((p && p.files) || []).map((f) => ({ name: f.name || "", url: f.type === "external" ? f.external.url : f.file.url }));
+
+function toBook(page) {
+  const p = page.properties;
+  const covers = fileList(p["표지"]);
+  const spines = fileList(p["책등"]);
+  // 예전 책은 표지 칸에 책등(bookspine) 이미지가 같이 들어 있어서 이름으로 구분
+  const isSpine = (f) => /spine|책등/i.test(f.name);
+  const cover = covers.find((f) => !isSpine(f));
+  const spine = spines[0] || covers.find(isSpine);
+  return {
+    id: page.id,
+    title: txt(p["이름"]),
+    author: txt(p["저자"]),
+    translator: txt(p["옮긴이"]),
+    publisher: p["출판사"]?.select?.name || "",
+    status: p["상태"]?.status?.name || "",
+    start: p["시작일"]?.date?.start || "",
+    end: p["종료일"]?.date?.start || "",
+    rating: (p["평점"]?.select?.name || "").length,
+    pages: p["전체페이지"]?.number || null,
+    isbn: txt(p["ISBN"]),
+    size: txt(p["판형"]),
+    cover: cover ? cover.url : "",
+    spine: spine ? spine.url : "",
+    created: page.created_time,
+  };
+}
+
+async function listBooks(env) {
+  const books = [];
+  let cursor;
+  do {
+    const data = await notion(env, `databases/${NOTION_DB_ID}/query`, "POST", {
+      page_size: 100,
+      ...(cursor ? { start_cursor: cursor } : {}),
+    });
+    books.push(...data.results.map(toBook));
+    cursor = data.has_more ? data.next_cursor : null;
+  } while (cursor);
+  return { books };
+}
+
+const rt = (s) => ({ rich_text: s ? [{ text: { content: String(s).slice(0, 1900) } }] : [] });
+const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국 날짜
+
+async function createBook(b, env) {
+  if (!b.title) throw new Error("제목이 없어요");
+  const status = STATUSES.includes(b.status) ? b.status : "읽고 싶은";
+  const props = {
+    이름: { title: [{ text: { content: b.title.slice(0, 1900) } }] },
+    저자: rt(b.author),
+    옮긴이: rt(b.translator),
+    ISBN: rt(b.isbn),
+    판형: rt(b.size),
+    상태: { status: { name: status } },
+    "통계 DB": { relation: [{ id: STATS_PAGE_ID }] },
+  };
+  if (b.publisher) props["출판사"] = { select: { name: b.publisher.replace(/,/g, " ").slice(0, 100) } };
+  if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
+  if (status === "읽는 중") props["시작일"] = { date: { start: today() } };
+  if (status === "완독" || status === "중단") props["종료일"] = { date: { start: today() } };
+  const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, properties: props });
+  return { book: toBook(page) };
+}
+
+// 삭제는 일부러 만들지 않았어요 (지우는 건 노션에서 직접)
+async function updateBook(id, b, env) {
+  const props = {};
+  if (b.status) {
+    if (!STATUSES.includes(b.status)) throw new Error("모르는 상태예요");
+    const cur = toBook(await notion(env, "pages/" + id));
+    props["상태"] = { status: { name: b.status } };
+    if (b.status === "읽는 중" && !cur.start) props["시작일"] = { date: { start: today() } };
+    if (b.status === "완독" || b.status === "중단") {
+      props["종료일"] = { date: { start: today() } };
+      if (!cur.start) props["시작일"] = { date: { start: today() } };
+    }
+  }
+  if (b.rating !== undefined) {
+    const n = Math.max(0, Math.min(5, Number(b.rating) || 0));
+    props["평점"] = { select: n ? { name: "★".repeat(n) } : null };
+  }
+  if (!Object.keys(props).length) throw new Error("바꿀 내용이 없어요");
+  const page = await notion(env, "pages/" + id, "PATCH", { properties: props });
+  return { book: toBook(page) };
+}
+
+async function sendFile(env, blob, filename, contentType) {
+  const up = await notion(env, "file_uploads", "POST", { filename, content_type: contentType });
+  const form = new FormData();
+  form.append("file", new File([blob], filename, { type: contentType }));
+  const res = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env.NOTION_TOKEN, "Notion-Version": NOTION_VERSION },
+    body: form,
+  });
+  if (!res.ok) throw new Error("이미지 올리기 실패: " + (await res.text()).slice(0, 200));
+  return { type: "file_upload", file_upload: { id: up.id }, name: filename };
+}
+
+async function uploadImage(id, kind, req, env) {
+  if (kind !== "cover" && kind !== "spine") throw new Error("표지인지 책등인지 알 수 없어요");
+  const contentType = req.headers.get("Content-Type") || "image/jpeg";
+  if (!contentType.startsWith("image/")) throw new Error("이미지 파일만 올릴 수 있어요");
+  const blob = await req.blob();
+  if (blob.size > 5 * 1024 * 1024) throw new Error("이미지가 너무 커요 (5MB 이하)");
+  const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+
+  if (kind === "spine") {
+    const file = await sendFile(env, blob, `bookspine.${ext}`, contentType);
+    const page = await notion(env, "pages/" + id, "PATCH", { properties: { 책등: { files: [file] } } });
+    return { book: toBook(page) };
+  }
+
+  // 표지를 바꿀 때: 예전처럼 표지 칸에 같이 있던 책등 이미지는 책등 칸으로 옮겨서 지켜요
+  const page = await notion(env, "pages/" + id);
+  const props = {};
+  const oldSpine = fileList(page.properties["표지"]).find((f) => /spine|책등/i.test(f.name));
+  if (oldSpine && !fileList(page.properties["책등"]).length) {
+    const r = await fetch(oldSpine.url);
+    if (!r.ok) throw new Error("기존 책등 이미지를 옮기지 못해서 표지를 바꾸지 않았어요. 다시 시도해 주세요");
+    const t = r.headers.get("Content-Type") || "image/png";
+    props["책등"] = { files: [await sendFile(env, await r.blob(), oldSpine.name || "bookspine.png", t)] };
+  }
+  props["표지"] = { files: [await sendFile(env, blob, `cover.${ext}`, contentType)] };
+  const updated = await notion(env, "pages/" + id, "PATCH", { properties: props });
+  return { book: toBook(updated) };
+}

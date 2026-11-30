@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eee4">
+<title>나의 책장</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    --bg: #f3eee4; --paper: #fbf8f2; --ink: #2b2620; --sub: #8a8174; --line: #e3dccf;
+    --accent: #ffd84d; --accent-ink: #3a2f00; --wood: #c9a77c; --wood-dark: #a9865b;
+    --danger: #c0443a; --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input { font: inherit; }
+  .hidden { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(12px + env(safe-area-inset-top)) 18px 10px; display: flex; gap: 10px; align-items: center; }
+  header h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: -0.5px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--paper); display: grid; place-items: center; font-size: 18px; }
+
+  .banner { margin: 0 18px 10px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  .banner.demo { background: #fff4c2; color: #5b4a00; }
+  .filter { margin: 0 18px 6px; }
+  .field { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--paper); outline: none; font-size: 15px; }
+  .field:focus { border-color: #cdbf9f; }
+
+  main { max-width: 1100px; margin: 0 auto; padding-bottom: 30px; }
+  section.shelf-sec { margin: 18px 0 8px; }
+  .sec-title { display: flex; align-items: baseline; gap: 8px; padding: 0 18px; margin-bottom: 10px; }
+  .sec-title h2 { font-size: 16px; margin: 0; }
+  .sec-title span { font-size: 13px; color: var(--sub); }
+  .empty { padding: 14px 18px; color: var(--sub); font-size: 14px; }
+
+  /* 읽는 중: 표지가 앞으로 */
+  .faceout { display: flex; gap: 16px; overflow-x: auto; padding: 8px 18px 0; align-items: flex-end;
+    scrollbar-width: none; }
+  .faceout::-webkit-scrollbar { display: none; }
+  .plank { height: 12px; margin: 0 12px; border-radius: 3px;
+    background: linear-gradient(var(--wood), var(--wood-dark)); box-shadow: 0 4px 8px rgba(80,50,20,.18); }
+  .cover { flex: 0 0 auto; width: 104px; border-radius: 3px 6px 6px 3px; overflow: hidden; position: relative;
+    box-shadow: 0 6px 14px rgba(40,25,10,.22), inset 3px 0 0 rgba(0,0,0,.08); background: #ddd; border: 0; padding: 0; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover .ph { position: absolute; inset: 0; padding: 10px 8px; display: flex; flex-direction: column;
+    justify-content: space-between; text-align: left; color: #fff; font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .cover .ph small { font-weight: 400; opacity: .85; font-size: 11px; }
+  .cover.small { width: 72px; }
+  .cover.small .ph { font-size: 11px; }
+
+  /* 다 읽음: 책등이 보이게 */
+  .spines { display: flex; flex-wrap: wrap; padding: 0 12px; column-gap: 2px;
+    background: repeating-linear-gradient(to bottom, transparent 0 190px, var(--wood) 190px 199px, var(--wood-dark) 199px 202px); }
+  .slot { height: 202px; padding-bottom: 12px; display: flex; align-items: flex-end; }
+  .spine { border: 0; padding: 0; border-radius: 2px; position: relative; overflow: hidden;
+    box-shadow: inset -2px 0 0 rgba(0,0,0,.12), inset 2px 0 0 rgba(255,255,255,.12), 0 2px 3px rgba(0,0,0,.15);
+    display: flex; align-items: center; justify-content: center; }
+  .spine img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .spine .vt { writing-mode: vertical-rl; font-size: 12px; font-weight: 600; color: #fff; padding: 8px 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; letter-spacing: .5px; }
+  .spine.stopped { opacity: .55; }
+
+  /* 아래 탭 */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 10px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+  nav.tabs button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 11px 22px;
+    font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(60,40,10,.08); }
+  nav.tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  /* 책 추가 화면 */
+  .add-wrap { padding: 4px 18px 20px; max-width: 700px; margin: 0 auto; }
+  .row { display: flex; gap: 8px; }
+  .btn { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 11px 16px;
+    font-weight: 600; white-space: nowrap; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn:disabled { opacity: .5; }
+  .hint { font-size: 13px; color: var(--sub); margin: 10px 2px; line-height: 1.5; }
+  .result { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+    margin-top: 10px; }
+  .result h3 { margin: 0 0 4px; font-size: 16px; }
+  .result .meta { font-size: 13px; color: var(--sub); line-height: 1.5; }
+  .result .acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .result .acts .btn { padding: 8px 12px; font-size: 14px; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #ece5d6; color: #6b604f;
+    margin-left: 4px; vertical-align: 2px; }
+  .scanner { position: relative; margin-top: 12px; border-radius: var(--radius); overflow: hidden; background: #000; }
+  .scanner video { width: 100%; display: block; max-height: 50vh; object-fit: cover; }
+  .scanner .guide { position: absolute; left: 12%; right: 12%; top: 40%; height: 20%; border: 2px solid var(--accent);
+    border-radius: 10px; }
+  .scanner .btn { position: absolute; right: 10px; bottom: 10px; }
+
+  /* 아래에서 올라오는 창 */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(30,20,10,.35); z-index: 20; display: flex; align-items: flex-end;
+    justify-content: center; }
+  .sheet { background: var(--paper); width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: -6px auto 14px; }
+  .d-top { display: flex; gap: 16px; }
+  .d-top .cover { width: 110px; }
+  .d-info h2 { margin: 2px 0 6px; font-size: 19px; line-height: 1.3; }
+  .d-info p { margin: 2px 0; font-size: 13px; color: var(--sub); line-height: 1.5; }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 18px 0 12px; }
+  .seg button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 0; font-size: 14px; font-weight: 600; }
+  .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .stars { display: flex; gap: 4px; justify-content: center; margin: 4px 0 14px; }
+  .stars button { border: 0; background: none; font-size: 28px; color: #d9cfbc; padding: 0 2px; }
+  .stars button.on { color: #f0b400; }
+  .d-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .d-acts .wide { grid-column: 1 / -1; text-align: center; text-decoration: none; display: block; color: var(--ink); }
+  .d-note { font-size: 12px; color: var(--sub); text-align: center; margin-top: 12px; line-height: 1.5; }
+  label.lbl { display: block; font-size: 13px; color: var(--sub); margin: 14px 2px 6px; }
+
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: 30; background: #2b2620; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px;
+    max-width: calc(100% - 32px); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .toast.err { background: var(--danger); }
+  .toast button { border: 0; background: rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 3px 8px; margin-left: 8px; }
+  .loading { text-align: center; color: var(--sub); padding: 30px; font-size: 14px; }
+
+  @media (min-width: 760px) {
+    .cover { width: 124px; }
+    .d-top .cover { width: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title">나의 책장</h1>
+  <button class="icon-btn" id="refreshBtn" title="새로고침" aria-label="새로고침">↻</button>
+  <button class="icon-btn" id="settingsBtn" title="설정" aria-label="설정">⚙</button>
+</header>
+
+<div class="banner demo hidden" id="demoBanner">
+  지금은 <b>미리보기</b>예요. 예시 책이 보이고, 바꾼 내용은 저장되지 않아요.
+  오른쪽 위 ⚙ 설정에서 서버를 연결하면 노션과 이어져요.
+</div>
+
+<main>
+  <!-- 책장 -->
+  <div id="shelfView">
+    <div class="filter"><input class="field" id="filterInput" placeholder="내 책장에서 찾기 (제목·저자)" autocomplete="off"></div>
+    <div id="shelf"><div class="loading">책장을 불러오는 중…</div></div>
+  </div>
+
+  <!-- 책 추가 -->
+  <div id="addView" class="hidden">
+    <div class="add-wrap">
+      <div class="row">
+        <input class="field" id="searchInput" placeholder="책 제목 또는 ISBN" autocomplete="off" enterkeyhint="search">
+        <button class="btn primary" id="searchBtn">검색</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="scanBtn" style="flex:1">📷 바코드로 찾기</button>
+        <button class="btn" id="manualBtn" style="flex:1">✏️ 직접 입력</button>
+      </div>
+      <div id="scanner" class="scanner hidden">
+        <video id="video" playsinline muted></video>
+        <div class="guide"></div>
+        <button class="btn" id="scanStop">닫기</button>
+      </div>
+      <p class="hint">국립중앙도서관에서 찾아서 제목·저자·출판사·쪽수·판형을 자동으로 채워요.
+        표지와 책등은 책장에서 책을 눌러 알라딘에서 받아 올려주세요.</p>
+      <div id="results"></div>
+    </div>
+  </div>
+</main>
+
+<nav class="tabs">
+  <button id="tabShelf" class="on">📚 책장</button>
+  <button id="tabAdd">＋ 책 추가</button>
+</nav>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+<input type="file" id="fileInput" accept="image/*" class="hidden">
+
+<script>
+"use strict";
+// ───────── 설정 저장 (브라우저 저장소가 막혀도 앱은 돌아가게) ─────────
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+let settings = store.get("settings", { server: "", token: "" });
+const isDemo = () => !settings.server;
+
+let books = [];
+let filterText = "";
+const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
+
+// ───────── 서버 통신 ─────────
+async function api(path, opts = {}) {
+  const res = await fetch(settings.server.replace(/\/+$/, "") + path, {
+    ...opts,
+    headers: { "X-App-Token": settings.token, ...(opts.headers || {}) },
+  });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error(data.error || ("서버 오류 " + res.status));
+  return data;
+}
+
+// ───────── 미리보기용 예시 ─────────
+const DEMO_BOOKS = [
+  { id: "d1", title: "1984", author: "조지 오웰", translator: "정회성", publisher: "민음사", status: "읽는 중", pages: 444, size: "133*200", rating: 0 },
+  { id: "d2", title: "공부의 미래", author: "구본권", publisher: "한겨레엔", status: "읽는 중", pages: 294, size: "140*210", rating: 0, isbn: "9791172134631" },
+  { id: "d3", title: "동물농장", author: "조지 오웰", translator: "도정일", publisher: "민음사", status: "완독", pages: 184, size: "133*200", rating: 5, end: "2026-11-29" },
+  { id: "d4", title: "우리가 빛의 속도로 갈 수 없다면", author: "김초엽", publisher: "허블", status: "완독", pages: 344, size: "128*188", rating: 4, end: "2026-11-28" },
+  { id: "d5", title: "한국사 이상현상 연구원", author: "최인서", publisher: "다이브", status: "완독", pages: 500, size: "145*210", rating: 2, end: "2026-11-21" },
+  { id: "d6", title: "빵충 사육 준수 사항", author: "김혜영", publisher: "안전가옥", status: "완독", pages: 388, size: "128*188", rating: 3, end: "2026-11-14" },
+  { id: "d7", title: "나는 어쩌다 명왕성을 죽였나", author: "마이크 브라운", publisher: "롤러코스터", status: "중단", pages: 380, size: "145*215", rating: 0, end: "2026-11-05" },
+  { id: "d8", title: "읽고 싶은 책 예시", author: "지은이", publisher: "출판사", status: "읽고 싶은", pages: 250, size: "130*190", rating: 0 },
+];
+const DEMO_SEARCH = [
+  { title: "공부의 미래", author: "구본권", translator: "", publisher: "한겨레엔", isbn: "9791172134631", pages: 294, size: "140*210", date: "20260904", ebook: false, edition: "개정증보판" },
+];
+
+// ───────── 도우미 ─────────
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PALETTE = ["#7a4b3a", "#3f5d4c", "#2f4a6b", "#8a6a2f", "#5b3f63", "#6b2f35", "#3d5a63", "#4a4a3a", "#8b5a3c", "#35506b", "#6b5b2f", "#4f3b2c"];
+function colorOf(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function parseSize(size) {
+  const m = String(size || "").match(/(\d{2,3})\s*[*x×X]\s*(\d{2,3})/);
+  return m ? { w: +m[1], h: +m[2] } : null;
+}
+function aladinUrl(b) {
+  const q = b.isbn || b.title;
+  return "https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=All&SearchWord=" + encodeURIComponent(q);
+}
+
+let toastTimer;
+function toast(msg, isErr) {
+  clearTimeout(toastTimer);
+  $("toastRoot").innerHTML = `<div class="toast ${isErr ? "err" : ""}">${esc(msg)}${isErr ? '<button id="toastX">닫기</button>' : ""}</div>`;
+  if (isErr) $("toastX").onclick = () => ($("toastRoot").innerHTML = "");
+  else toastTimer = setTimeout(() => ($("toastRoot").innerHTML = ""), 2200);
+}
+
+// ───────── 책장 그리기 ─────────
+function coverHtml(b, cls = "") {
+  const s = parseSize(b.size);
+  const ratio = s ? s.h / s.w : 1.45;
+  const inner = b.cover
+    ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="this.remove()">`
+    : `<div class="ph" style="background:${colorOf(b.title)}">${esc(b.title)}<small>${esc(b.author)}</small></div>`;
+  return `<button class="cover ${cls}" data-id="${esc(b.id)}" style="aspect-ratio:1/${ratio.toFixed(3)}">${inner}</button>`;
+}
+function spineHtml(b) {
+  const s = parseSize(b.size);
+  const h = Math.round(Math.min(184, Math.max(140, (s ? s.h : 205) * 0.82)));
+  const w = Math.round(Math.min(46, Math.max(16, 10 + (b.pages || 280) * 0.05)));
+  const inner = b.spine
+    ? `<img src="${esc(b.spine)}" alt="${esc(b.title)}" loading="lazy">`
+    : `<span class="vt">${esc(b.title)}</span>`;
+  return `<div class="slot"><button class="spine ${b.status === "중단" ? "stopped" : ""}" data-id="${esc(b.id)}"
+    style="height:${h}px;width:${w}px;background:${colorOf(b.title)}" title="${esc(b.title)}">${inner}</button></div>`;
+}
+
+function renderShelf() {
+  const f = filterText.trim().toLowerCase();
+  const list = books.filter((b) => !f || (b.title + " " + b.author).toLowerCase().includes(f));
+  const reading = list.filter((b) => b.status === "읽는 중");
+  const done = list.filter((b) => b.status === "완독" || b.status === "중단")
+    .sort((a, b) => String(b.end || "").localeCompare(String(a.end || "")));
+  const wish = list.filter((b) => b.status === "읽고 싶은" || !STATUSES.includes(b.status));
+
+  let html = "";
+  html += `<section class="shelf-sec"><div class="sec-title"><h2>읽는 중</h2><span>${reading.length}권</span></div>`;
+  html += reading.length ? `<div class="faceout">${reading.map((b) => coverHtml(b)).join("")}</div><div class="plank"></div>`
+    : `<div class="empty">읽는 중인 책이 없어요.</div>`;
+  html += `</section>`;
+
+  html += `<section class="shelf-sec"><div class="sec-title"><h2>다 읽은 책</h2><span>${done.length}권</span></div>`;
+  html += done.length ? `<div class="spines">${done.map(spineHtml).join("")}</div>` : `<div class="empty">아직 다 읽은 책이 없어요.</div>`;
+  html += `</section>`;
+
+  if (wish.length) {
+    html += `<section class="shelf-sec"><div class="sec-title"><h2>읽고 싶은 책</h2><span>${wish.length}권</span></div>`;
+    html += `<div class="faceout">${wish.map((b) => coverHtml(b, "small")).join("")}</div><div class="plank"></div></section>`;
+  }
+  if (!list.length && f) html = `<div class="empty">"${esc(filterText)}"에 맞는 책이 없어요.</div>`;
+  $("shelf").innerHTML = html;
+  $("shelf").querySelectorAll("[data-id]").forEach((el) => (el.onclick = () => openDetail(el.dataset.id)));
+}
+
+async function loadBooks() {
+  $("demoBanner").classList.toggle("hidden", !isDemo());
+  if (isDemo()) { books = store.get("demoBooks", null) || DEMO_BOOKS.map((b) => ({ ...b })); renderShelf(); return; }
+  const cached = store.get("booksCache", null);
+  if (cached && !books.length) { books = cached; renderShelf(); }
+  try {
+    const data = await api("/books");
+    books = data.books;
+    store.set("booksCache", books);
+    renderShelf();
+  } catch (e) {
+    if (!books.length) $("shelf").innerHTML = `<div class="empty">노션에서 책을 불러오지 못했어요.<br>${esc(e.message)}</div>`;
+    toast("불러오기 실패: " + e.message, true);
+  }
+}
+
+function replaceBook(nb) {
+  const i = books.findIndex((b) => b.id === nb.id);
+  if (i >= 0) books[i] = nb; else books.unshift(nb);
+  if (isDemo()) store.set("demoBooks", books); else store.set("booksCache", books);
+  renderShelf();
+}
+
+// ───────── 책 상세 ─────────
+function closeSheet() { $("sheetRoot").innerHTML = ""; }
+function openSheet(inner) {
+  $("sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet"><div class="grab"></div>${inner}</div></div>`;
+  $("sheetBg").onclick = (e) => { if (e.target.id === "sheetBg") closeSheet(); };
+}
+
+function openDetail(id) {
+  const b = books.find((x) => x.id === id);
+  if (!b) return;
+  const s = parseSize(b.size);
+  openSheet(`
+    <div class="d-top">
+      ${coverHtml(b)}
+      <div class="d-info">
+        <h2>${esc(b.title)}</h2>
+        <p>${esc(b.author)}${b.translator ? " · " + esc(b.translator) + " 옮김" : ""}</p>
+        <p>${esc(b.publisher)}</p>
+        <p>${b.pages ? b.pages + "쪽" : "쪽수 없음"}${s ? ` · ${s.w}×${s.h}mm` : ""}</p>
+        ${b.start || b.end ? `<p>${esc(b.start || "?")} ~ ${esc(b.end || "")}</p>` : ""}
+      </div>
+    </div>
+    <div class="seg">${STATUSES.map((st) => `<button data-st="${st}" class="${b.status === st ? "on" : ""}">${st}</button>`).join("")}</div>
+    <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" class="${n <= (b.rating || 0) ? "on" : ""}" aria-label="별 ${n}개">★</button>`).join("")}</div>
+    <div class="d-acts">
+      <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 보기 ↗</a>
+      <button class="btn" id="upCover">🖼 표지 올리기</button>
+      <button class="btn" id="upSpine">📕 책등 올리기</button>
+    </div>
+    <p class="d-note">상태를 바꾸면 노션에 날짜도 같이 남아요.<br>책을 지우려면 노션에서 직접 지워주세요.</p>
+  `);
+  document.querySelectorAll(".seg button").forEach((el) => (el.onclick = () => changeBook(b, { status: el.dataset.st })));
+  document.querySelectorAll(".stars button").forEach((el) => (el.onclick = () => {
+    const n = +el.dataset.r; changeBook(b, { rating: n === b.rating ? 0 : n });
+  }));
+  $("upCover").onclick = () => pickImage(b, "cover");
+  $("upSpine").onclick = () => pickImage(b, "spine");
+}
+
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+async function changeBook(b, patch) {
+  if (isDemo()) {
+    const nb = { ...b, ...patch };
+    if (patch.status === "읽는 중" && !nb.start) nb.start = today();
+    if (patch.status === "완독" || patch.status === "중단") nb.end = today();
+    replaceBook(nb); openDetail(b.id); return;
+  }
+  const prev = { ...b };
+  replaceBook({ ...b, ...patch }); openDetail(b.id); // 먼저 화면에 반영
+  try {
+    const { book } = await api("/books/" + b.id, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
+    });
+    replaceBook(book);
+    if ($("sheetBg")) openDetail(book.id);
+    toast("노션에 저장했어요");
+  } catch (e) {
+    replaceBook(prev);
+    if ($("sheetBg")) openDetail(prev.id);
+    toast("노션 저장 실패: " + e.message, true);
+  }
+}
+
+// ───────── 이미지 올리기 (크기를 줄여서) ─────────
+let pending = null;
+function pickImage(b, kind) { pending = { b, kind }; $("fileInput").value = ""; $("fileInput").click(); }
+$("fileInput").onchange = async () => {
+  const file = $("fileInput").files[0];
+  if (!file || !pending) return;
+  const { b, kind } = pending; pending = null;
+  try {
+    const blob = await shrink(file, kind === "cover" ? 900 : 1100);
+    if (isDemo()) {
+      replaceBook({ ...b, [kind]: URL.createObjectURL(blob) }); openDetail(b.id);
+      toast("미리보기라 저장은 안 돼요"); return;
+    }
+    toast("올리는 중…");
+    const { book } = await api(`/books/${b.id}/image?kind=${kind}`, {
+      method: "POST", headers: { "Content-Type": blob.type }, body: blob,
+    });
+    replaceBook(book);
+    if ($("sheetBg")) openDetail(book.id);
+    toast(kind === "cover" ? "표지를 올렸어요" : "책등을 올렸어요");
+  } catch (e) {
+    toast("이미지 올리기 실패: " + e.message, true);
+  }
+};
+function shrink(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      if (scale === 1 && file.size < 1.5e6) { resolve(file); return; }
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+      c.toBlob((bl) => (bl ? resolve(bl) : reject(new Error("이미지를 줄이지 못했어요"))), type, 0.88);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => reject(new Error("이미지를 읽지 못했어요"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ───────── 책 검색·추가 ─────────
+async function doSearch(q) {
+  q = (q ?? $("searchInput").value).trim();
+  if (!q) return;
+  const digits = q.replace(/[-\s]/g, "");
+  const isIsbn = /^(97[89])?\d{9}[\dXx]$/.test(digits);
+  $("results").innerHTML = `<div class="loading">국립중앙도서관에서 찾는 중…</div>`;
+  try {
+    let results;
+    if (isDemo()) results = DEMO_SEARCH;
+    else results = (await api("/search?" + (isIsbn ? "isbn=" + digits : "title=" + encodeURIComponent(q)))).results;
+    renderResults(results, q);
+  } catch (e) {
+    $("results").innerHTML = `<div class="empty">검색하지 못했어요: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderResults(results, q) {
+  if (!results.length) {
+    $("results").innerHTML = `<div class="empty">"${esc(q)}" 검색 결과가 없어요. 다른 제목이나 ISBN으로 찾아보거나, 직접 입력해 주세요.</div>`;
+    return;
+  }
+  $("results").innerHTML = results.map((r, i) => {
+    const have = books.some((b) => (r.isbn && b.isbn === r.isbn) || (!b.isbn && b.title === r.title && b.publisher === r.publisher));
+    const year = r.date ? r.date.slice(0, 4) + "년" : "";
+    return `<div class="result">
+      <h3>${esc(r.title)}${r.ebook ? '<span class="tag">전자책</span>' : ""}${r.edition ? `<span class="tag">${esc(r.edition)}</span>` : ""}</h3>
+      <div class="meta">${esc(r.author)}${r.translator ? " · " + esc(r.translator) + " 옮김" : ""}<br>
+        ${esc(r.publisher)}${year ? " · " + year : ""}${r.pages ? " · " + r.pages + "쪽" : ""}${r.size ? " · " + esc(r.size) : ""}</div>
+      <div class="acts">${have ? `<span class="tag">이미 책장에 있어요</span>` : ""}
+        <button class="btn" data-i="${i}" data-st="읽고 싶은">읽고 싶은</button>
+        <button class="btn primary" data-i="${i}" data-st="읽는 중">읽는 중</button>
+        <button class="btn" data-i="${i}" data-st="완독">다 읽음</button>
+      </div></div>`;
+  }).join("");
+  $("results").querySelectorAll("button[data-i]").forEach((el) => (el.onclick = () => addBook(results[+el.dataset.i], el.dataset.st, el)));
+}
+
+async function addBook(r, status, el) {
+  const payload = { title: r.title, author: r.author, translator: r.translator, publisher: r.publisher,
+    isbn: r.isbn, pages: r.pages, size: r.size, status };
+  if (isDemo()) {
+    replaceBook({ ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" });
+    toast("책장에 꽂았어요 (미리보기)"); return;
+  }
+  el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = true));
+  try {
+    const { book } = await api("/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    replaceBook(book);
+    el.closest(".acts").innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요</span>`;
+    toast("노션에 추가했어요");
+  } catch (e) {
+    el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = false));
+    toast("추가 실패: " + e.message, true);
+  }
+}
+
+$("manualBtn").onclick = () => {
+  openSheet(`
+    <h2 style="margin:0 0 4px;font-size:18px">직접 입력</h2>
+    <p class="hint" style="margin-top:0">검색에 안 나오는 책을 넣을 때 써요.</p>
+    <label class="lbl">제목 *</label><input class="field" id="mTitle">
+    <label class="lbl">저자</label><input class="field" id="mAuthor">
+    <label class="lbl">출판사</label><input class="field" id="mPub">
+    <label class="lbl">쪽수</label><input class="field" id="mPages" inputmode="numeric">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" style="flex:1" data-st="읽고 싶은">읽고 싶은</button>
+      <button class="btn primary" style="flex:1" data-st="읽는 중">읽는 중</button>
+      <button class="btn" style="flex:1" data-st="완독">다 읽음</button>
+    </div>`);
+  document.querySelectorAll(".sheet .row .btn").forEach((el) => (el.onclick = async () => {
+    const title = $("mTitle").value.trim();
+    if (!title) { toast("제목을 입력해 주세요", true); return; }
+    await addBook({ title, author: $("mAuthor").value.trim(), translator: "", publisher: $("mPub").value.trim(),
+      isbn: "", pages: parseInt($("mPages").value, 10) || null, size: "" }, el.dataset.st, el);
+    closeSheet();
+  }));
+};
+
+// ───────── 바코드 ─────────
+let stream = null, scanning = false;
+$("scanBtn").onclick = async () => {
+  if (!("BarcodeDetector" in window)) {
+    toast("이 브라우저는 바코드 찍기를 지원하지 않아요. 크롬에서 열거나 ISBN을 직접 입력해 주세요.", true); return;
+  }
+  try {
+    const detector = new BarcodeDetector({ formats: ["ean_13"] });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    $("video").srcObject = stream; await $("video").play();
+    $("scanner").classList.remove("hidden"); scanning = true;
+    const tick = async () => {
+      if (!scanning) return;
+      try {
+        const codes = await detector.detect($("video"));
+        const code = codes.map((c) => c.rawValue).find((v) => /^97[89]\d{10}$/.test(v));
+        if (code) { stopScan(); $("searchInput").value = code; doSearch(code); return; }
+      } catch {}
+      setTimeout(tick, 250);
+    };
+    tick();
+  } catch (e) {
+    stopScan(); toast("카메라를 열지 못했어요. 카메라 권한을 허용해 주세요.", true);
+  }
+};
+function stopScan() {
+  scanning = false;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; $("scanner").classList.add("hidden");
+}
+$("scanStop").onclick = stopScan;
+
+// ───────── 설정 ─────────
+function openSettings() {
+  openSheet(`
+    <h2 style="margin:0 0 4px;font-size:18px">설정</h2>
+    <p class="hint" style="margin-top:0">중계 서버 주소와 앱 비밀번호를 넣으면 노션과 이어져요. 이 기기에만 저장돼요.</p>
+    <label class="lbl">서버 주소</label>
+    <input class="field" id="sServer" placeholder="https://reading.○○○.workers.dev" value="${esc(settings.server)}" autocomplete="off">
+    <label class="lbl">앱 비밀번호</label>
+    <input class="field" id="sToken" type="password" value="${esc(settings.token)}" autocomplete="off">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" style="flex:1" id="sTest">연결 확인</button>
+      <button class="btn primary" style="flex:1" id="sSave">저장</button>
+    </div>
+    <p class="d-note">비워두고 저장하면 미리보기 모드로 돌아가요.</p>`);
+  const read = () => ({ server: $("sServer").value.trim(), token: $("sToken").value.trim() });
+  $("sTest").onclick = async () => {
+    const old = settings; settings = read();
+    try { await api("/ping"); toast("연결됐어요!"); } catch (e) { toast("연결 실패: " + e.message, true); }
+    settings = old;
+  };
+  $("sSave").onclick = () => {
+    settings = read(); store.set("settings", settings);
+    books = []; closeSheet(); toast("저장했어요"); loadBooks();
+  };
+}
+
+// ───────── 화면 전환 ─────────
+function showTab(which) {
+  $("shelfView").classList.toggle("hidden", which !== "shelf");
+  $("addView").classList.toggle("hidden", which !== "add");
+  $("tabShelf").classList.toggle("on", which === "shelf");
+  $("tabAdd").classList.toggle("on", which === "add");
+  $("title").textContent = which === "shelf" ? "나의 책장" : "책 추가";
+  if (which !== "add") stopScan();
+  if (which === "add") setTimeout(() => $("searchInput").focus(), 50);
+  window.scrollTo(0, 0);
+}
+$("tabShelf").onclick = () => showTab("shelf");
+$("tabAdd").onclick = () => showTab("add");
+$("settingsBtn").onclick = openSettings;
+$("refreshBtn").onclick = () => { loadBooks(); toast("새로 불러왔어요"); };
+$("filterInput").oninput = (e) => { filterText = e.target.value; renderShelf(); };
+$("searchBtn").onclick = () => doSearch();
+$("searchInput").onkeydown = (e) => { if (e.key === "Enter") doSearch(); };
+
+loadBooks();
+</script>
+</body>
+</html>
