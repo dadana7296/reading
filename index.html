@@ -83,6 +83,9 @@
     font-weight: 600; white-space: nowrap; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .btn:disabled { opacity: .5; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--sub); margin: 10px 2px 2px; }
+  .check input { width: 18px; height: 18px; accent-color: #d9a900; }
+  .count { font-size: 13px; color: var(--sub); margin: 14px 2px 0; }
   .hint { font-size: 13px; color: var(--sub); margin: 10px 2px; line-height: 1.5; }
   .result { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
     margin-top: 10px; }
@@ -159,6 +162,11 @@
         <input class="field" id="searchInput" placeholder="책 제목 또는 ISBN" autocomplete="off" enterkeyhint="search">
         <button class="btn primary" id="searchBtn">검색</button>
       </div>
+      <div class="row" style="margin-top:8px">
+        <input class="field" id="authorInput" placeholder="저자 (선택)" autocomplete="off" enterkeyhint="search">
+        <input class="field" id="pubInput" placeholder="출판사 (선택)" autocomplete="off" enterkeyhint="search">
+      </div>
+      <label class="check"><input type="checkbox" id="noEbook" checked> 전자책 빼기</label>
       <div class="row" style="margin-top:8px">
         <button class="btn" id="scanBtn" style="flex:1">📷 바코드로 찾기</button>
         <button class="btn" id="manualBtn" style="flex:1">✏️ 직접 입력</button>
@@ -423,17 +431,35 @@ function shrink(file, maxSide) {
 }
 
 // ───────── 책 검색·추가 ─────────
+const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 async function doSearch(q) {
   q = (q ?? $("searchInput").value).trim();
-  if (!q) return;
+  const author = $("authorInput").value.trim();
+  const pub = $("pubInput").value.trim();
+  if (!q && !author && !pub) return;
   const digits = q.replace(/[-\s]/g, "");
   const isIsbn = /^(97[89])?\d{9}[\dXx]$/.test(digits);
   $("results").innerHTML = `<div class="loading">국립중앙도서관에서 찾는 중…</div>`;
   try {
     let results;
     if (isDemo()) results = DEMO_SEARCH;
-    else results = (await api("/search?" + (isIsbn ? "isbn=" + digits : "title=" + encodeURIComponent(q)))).results;
-    renderResults(results, q);
+    else {
+      const p = new URLSearchParams();
+      if (isIsbn) p.set("isbn", digits);
+      else {
+        if (q) p.set("title", q);
+        if (author) p.set("author", author);
+        if (pub) p.set("publisher", pub);
+      }
+      results = (await api("/search?" + p)).results;
+    }
+    if (!isIsbn) {
+      // 서버에서 한 번 거르고, 화면에서도 한 번 더 걸러요
+      if (author) results = results.filter((r) => norm(r.author + r.translator).includes(norm(author)));
+      if (pub) results = results.filter((r) => norm(r.publisher).includes(norm(pub)));
+      if ($("noEbook").checked) results = results.filter((r) => !r.ebook);
+    }
+    renderResults(results, [q, author, pub].filter(Boolean).join(" / "));
   } catch (e) {
     $("results").innerHTML = `<div class="empty">검색하지 못했어요: ${esc(e.message)}</div>`;
   }
@@ -444,7 +470,7 @@ function renderResults(results, q) {
     $("results").innerHTML = `<div class="empty">"${esc(q)}" 검색 결과가 없어요. 다른 제목이나 ISBN으로 찾아보거나, 직접 입력해 주세요.</div>`;
     return;
   }
-  $("results").innerHTML = results.map((r, i) => {
+  $("results").innerHTML = `<p class="count">${results.length}권 찾았어요${results.length >= 40 ? " · 너무 많으면 저자나 출판사를 같이 넣어보세요" : ""}</p>` + results.map((r, i) => {
     const have = books.some((b) => (r.isbn && b.isbn === r.isbn) || (!b.isbn && b.title === r.title && b.publisher === r.publisher));
     const year = r.date ? r.date.slice(0, 4) + "년" : "";
     return `<div class="result">
@@ -576,7 +602,7 @@ $("settingsBtn").onclick = openSettings;
 $("refreshBtn").onclick = () => { loadBooks(); toast("새로 불러왔어요"); };
 $("filterInput").oninput = (e) => { filterText = e.target.value; renderShelf(); };
 $("searchBtn").onclick = () => doSearch();
-$("searchInput").onkeydown = (e) => { if (e.key === "Enter") doSearch(); };
+["searchInput", "authorInput", "pubInput"].forEach((id) => ($(id).onkeydown = (e) => { if (e.key === "Enter") doSearch(); }));
 
 loadBooks();
 </script>

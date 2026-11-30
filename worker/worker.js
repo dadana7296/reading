@@ -55,15 +55,23 @@ function json(data, status = 200) {
 async function search(url, env) {
   const isbn = (url.searchParams.get("isbn") || "").replace(/[^0-9Xx]/g, "");
   const title = (url.searchParams.get("title") || "").trim();
-  if (!isbn && !title) throw new Error("검색어가 없어요");
+  const author = (url.searchParams.get("author") || "").trim();
+  const publisher = (url.searchParams.get("publisher") || "").trim();
+  if (!isbn && !title && !author && !publisher) throw new Error("검색어가 없어요");
   const q = new URLSearchParams({
     cert_key: env.NLK_KEY,
     result_style: "json",
     page_no: "1",
-    page_size: isbn ? "5" : "30",
+    page_size: isbn ? "5" : "50",
+    sort: "PUBLISH_PREDATE",
+    order_by: "DESC",
   });
   if (isbn) q.set("isbn", isbn);
-  else q.set("title", title);
+  else {
+    if (title) q.set("title", title);
+    if (author) q.set("author", author);
+    if (publisher) q.set("publisher", publisher);
+  }
   const res = await fetch("https://www.nl.go.kr/seoji/SearchApi.do?" + q);
   const text = await res.text();
   let data;
