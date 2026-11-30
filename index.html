@@ -143,6 +143,27 @@
   .ghost { transform: rotate(-3deg) scale(1.06) !important; box-shadow: 0 16px 28px rgba(0,0,0,.3) !important; animation: none !important; }
   .seg.three { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 
+  /* 짙은 월넛 책장 */
+  .bookcase { gap: 10px; padding: 12px; border-radius: 3px;
+    background: linear-gradient(90deg, #4a2e1d, #6a4430 8%, #5c3a27 50%, #6a4430 92%, #4a2e1d);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 24px 36px -18px rgba(40,22,10,.6); position: relative; }
+  .bookcase::before { content: ""; position: absolute; left: -6px; right: -6px; top: -8px; height: 10px; border-radius: 2px;
+    background: linear-gradient(180deg, #7a5137, #5a3925); box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .bookcase::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -14px; height: 16px; border-radius: 0 0 2px 2px;
+    background: linear-gradient(180deg, #4d2f1e, #3a2316); }
+  .cubby { border-radius: 1px;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.35), transparent 28%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 7px, rgba(0,0,0,.05) 7px 9px, transparent 9px 15px),
+      linear-gradient(90deg, #2e1b10, #3d2516 30%, #382114 70%, #2b190f);
+    box-shadow: inset 0 8px 12px -6px rgba(0,0,0,.55), inset 6px 0 10px -6px rgba(0,0,0,.5), inset -6px 0 10px -6px rgba(0,0,0,.5),
+      inset 0 -3px 0 #7d5639, inset 0 -5px 0 #5e3d27; }
+  .cubby::before { display: none; }
+  .cubby-in { padding: 0 10px 5px; }
+  .face { transform: none; border-radius: 1px 2px 2px 1px; box-shadow: 0 1px 1px rgba(0,0,0,.3), 3px 4px 10px -2px rgba(0,0,0,.6); }
+  .bookcase .spine { box-shadow: 0 1px 0 rgba(0,0,0,.3), 1px 0 0 rgba(0,0,0,.35), 0 4px 8px -3px rgba(0,0,0,.6); }
+  .lying { box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15), 0 3px 6px -3px rgba(0,0,0,.5); }
+
   /* 아래 탭 */
   nav.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6;
     display: flex; gap: 2px; padding: 5px; background: rgba(255,255,255,.94); backdrop-filter: blur(12px);
@@ -382,9 +403,9 @@ function bookDims(b, MM) {
 function layoutShelf(list) {
   const box = $("shelf");
   const avail = Math.max(300, box.clientWidth || innerWidth) - 28;   // 책장 바깥 여백
-  const MM = avail >= 640 ? 0.78 : 0.62;
-  const FRAME = 10, DIV = 8, PAD = 8;
-  const cols = Math.max(2, Math.floor(avail / (avail >= 640 ? 230 : 175)));
+  const MM = avail >= 640 ? 0.9 : 0.6;
+  const FRAME = 12, DIV = 10, PAD = 8;
+  const cols = avail >= 980 ? 3 : 2;
   const cubbyW = Math.floor((avail - FRAME * 2 - DIV * (cols - 1)) / cols);
   const innerW = cubbyW - PAD * 2;
   const innerH = Math.round(255 * MM) + 10;
@@ -401,15 +422,16 @@ function layoutShelf(list) {
     else items.push({ type: "spine", b, w: d.t, h: d.h, gap: 1 });
   }
   // 칸에 차례로 채우기
-  const cubbies = [[]]; let used = 0;
+  const cubbies = [[]], usedW = [0]; let used = 0;
   for (const it of items) {
-    const need = it.w + (used ? (it.type === "spine" && cubbies.at(-1).at(-1)?.type === "spine" ? 1 : 7) : 0);
-    if (used && used + need > innerW) { cubbies.push([]); used = 0; }
+    const need = it.w + (used ? (it.type === "spine" && cubbies.at(-1).at(-1)?.type === "spine" ? 1 : 10) : 0);
+    if (used && used + need > innerW) { cubbies.push([]); usedW.push(0); used = 0; }
     used += used ? need : it.w;
+    usedW[usedW.length - 1] = used;
     cubbies.at(-1).push(it);
   }
   const total = Math.max(cols * 2, Math.ceil(cubbies.length / cols) * cols);
-  return { MM, cols, cubbyW, innerH, cubbies, total };
+  return { MM, cols, cubbyW, innerW, innerH, cubbies, usedW, total };
 }
 
 function spineEl(b, w, h) {
@@ -455,11 +477,12 @@ function renderShelf() {
   let cells = "";
   for (let i = 0; i < L.total; i++) {
     const items = L.cubbies[i] || [];
-    cells += `<div class="cubby"><div class="cubby-in" style="height:${L.innerH}px">` + items.map((it) => {
+    let inner = items.map((it) => {
       if (it.type === "spine") return spineEl(it.b, it.w, it.h);
       if (it.type === "face") return faceEl(it.b, it.w, it.h);
       return `<div class="pile">${it.books.map((b) => lyingEl(b, L.MM)).join("")}</div>`;
-    }).join("") + `</div></div>`;
+    }).join("");
+    cells += `<div class="cubby"><div class="cubby-in" style="height:${L.innerH}px">${inner}</div></div>`;
   }
   html += `<div class="bookcase ${editMode && canEdit ? "editing" : ""}" style="grid-template-columns:repeat(${L.cols}, ${L.cubbyW}px)">${cells}</div>`;
   $("shelf").innerHTML = html;
