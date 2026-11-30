@@ -282,6 +282,10 @@
   .room2.editing .pic.prop { touch-action: none; cursor: grab; animation: wiggle 1.1s ease-in-out infinite; }
   .room2 .pic.prop.dragging { opacity: .25; }
   .srow.free { display: block; padding: 0 !important; }
+  .size-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+  .size-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; color: var(--sub); font-size: 14px; }
+  .size-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .size-row input { width: 96px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); }
   .srow.free .spot { position: absolute; bottom: 0; display: flex; align-items: flex-end; pointer-events: none; }
   .srow.free .spot > * { pointer-events: auto; }
   .room2 [data-id].dragging { opacity: .25; }
@@ -1262,7 +1266,8 @@ function openDetail(id) {
     <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" class="${n <= (b.rating || 0) ? "on" : ""}" aria-label="별 ${n}개">★</button>`).join("")}</div>
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
-      ${!b.size && !isDemo() ? `<button class="btn wide" id="fillInfo">판형·쪽수 채우기</button>` : ""}
+      ${!b.size && !isDemo() ? `<button class="btn" id="fillInfo">판형 찾아 채우기</button>` : ""}
+      <button class="btn ${!b.size && !isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
@@ -1274,6 +1279,7 @@ function openDetail(id) {
     const n = +el.dataset.r; changeBook(b, { rating: n === b.rating ? 0 : n });
   }));
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
+  $("editSize").onclick = () => openSizeForm(b);
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
 }
@@ -1309,6 +1315,32 @@ async function changeBook(b, patch) {
     if ($("sheetBg")) openDetail(prev.id);
     toast("노션 저장 실패: " + e.message, true);
   }
+}
+
+// ───────── 판형 직접 입력 ─────────
+const SIZE_PRESETS = [["46판", 128, 188], ["국판", 148, 210], ["신국판", 152, 225], ["크라운판", 176, 248]];
+function openSizeForm(b) {
+  const s = parseSize(b.size);
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">판형 입력</h2>
+    <p class="hint" style="margin-top:0">책 크기를 mm로 넣어요. 자로 재거나 알라딘 상품 정보의 크기를 보면 돼요.</p>
+    <div class="size-presets">${SIZE_PRESETS.map(([n, w, h]) => `<button class="chip" data-w="${w}" data-h="${h}">${n} ${w}×${h}</button>`).join("")}</div>
+    <div class="size-row">
+      <label>가로<input id="szW" type="number" inputmode="numeric" min="50" max="400" value="${s ? s.w : ""}" placeholder="148"></label>
+      <span>×</span>
+      <label>세로<input id="szH" type="number" inputmode="numeric" min="50" max="400" value="${s ? s.h : ""}" placeholder="210"></label>
+      <span>mm</span>
+    </div>
+    <div class="size-row"><label>쪽수<input id="szP" type="number" inputmode="numeric" min="1" max="3000" value="${b.pages || ""}" placeholder="선택"></label></div>
+    <div class="d-acts"><button class="btn" id="szCancel">취소</button><button class="btn primary" id="szSave">저장</button></div>`);
+  document.querySelectorAll(".size-presets button").forEach((el) => (el.onclick = () => { $("szW").value = el.dataset.w; $("szH").value = el.dataset.h; }));
+  $("szCancel").onclick = () => openDetail(b.id);
+  $("szSave").onclick = () => {
+    const w = Math.round(+$("szW").value), h = Math.round(+$("szH").value), pg = Math.round(+$("szP").value);
+    if (!(w >= 50 && w <= 400 && h >= 50 && h <= 400)) { toast("가로·세로를 50~400mm 사이로 넣어 주세요", true); return; }
+    const patch = { size: `${w}*${h}` };
+    if (pg > 0) patch.pages = pg;
+    changeBook(b, patch);
+  };
 }
 
 // ───────── 예전 책에 판형·쪽수·ISBN 채우기 ─────────
