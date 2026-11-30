@@ -131,9 +131,9 @@
   .lying::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(0,0,0,.18)); }
   .lying .rot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
   .lying .rot img { width: 100%; height: 100%; object-fit: fill; display: block; }
-  .lying .ht { font-family: var(--serif); font-size: 9px; font-weight: 700; white-space: nowrap; overflow: hidden; display: block; padding: 0 6px; line-height: inherit; }
+  .lying .ht { font-family: var(--serif); font-size: 8px; font-weight: 700; white-space: nowrap; overflow: hidden; display: block; padding: 0 6px; line-height: inherit; }
   .bookcase .spine { flex: 0 0 auto; }
-  .bookcase .spine .vt { font-size: 10px; padding: 8px 0 6px; }
+  .bookcase .spine .vt { font-size: clamp(7px, 1.6vw, 11px); padding: 6px 0 4px; }
   .bookcase.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
   .bookcase [data-id].dragging { opacity: .25; }
   .drop-before { box-shadow: -3px 0 0 var(--accent) !important; }
@@ -396,19 +396,20 @@ function bookDims(b, MM) {
   const s = parseSize(b.size);
   const h = (s ? s.h : 210) * MM;              // 판형 없으면 평균 210mm
   const w = (s ? s.w : 145) * MM;              // 판형 없으면 평균 145mm
-  const t = Math.max(11, ((b.pages || 280) * 0.06 + 4) * MM); // 쪽수로 두께 어림
-  return { h: Math.round(Math.min(h, 255 * MM)), w: Math.round(w), t: Math.round(t) };
+  const t = Math.max(8, ((b.pages || 280) * 0.06 + 4) * MM); // 쪽수로 두께 어림
+  return { h: Math.round(Math.min(h, 235 * MM)), w: Math.round(w), t: Math.round(t) };
 }
 
 function layoutShelf(list) {
   const box = $("shelf");
   const avail = Math.max(300, box.clientWidth || innerWidth) - 28;   // 책장 바깥 여백
-  const MM = avail >= 640 ? 0.9 : 0.6;
   const FRAME = 12, DIV = 10, PAD = 8;
   const cols = avail >= 980 ? 3 : 2;
   const cubbyW = Math.floor((avail - FRAME * 2 - DIV * (cols - 1)) / cols);
   const innerW = cubbyW - PAD * 2;
-  const innerH = Math.round(255 * MM) + 10;
+  // 사진 속 책장처럼 칸은 가로로 길게 (가로:세로 ≈ 1.8:1), 큰 책(235mm)이 칸 높이에 딱 맞게
+  const innerH = Math.round(cubbyW / 1.8);
+  const MM = (innerH - 12) / 235;
 
   // 책 → 진열 단위로 (눕힌 책이 이어지면 한 더미로)
   const items = [];
@@ -430,7 +431,7 @@ function layoutShelf(list) {
     usedW[usedW.length - 1] = used;
     cubbies.at(-1).push(it);
   }
-  const total = Math.max(cols * 2, Math.ceil(cubbies.length / cols) * cols);
+  const total = Math.max(cols * 4, Math.ceil(cubbies.length / cols) * cols); // 사진처럼 최소 4단
   return { MM, cols, cubbyW, innerW, innerH, cubbies, usedW, total };
 }
 
