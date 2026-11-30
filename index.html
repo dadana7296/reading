@@ -1266,8 +1266,8 @@ function openDetail(id) {
     <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" class="${n <= (b.rating || 0) ? "on" : ""}" aria-label="별 ${n}개">★</button>`).join("")}</div>
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
-      ${!b.size && !isDemo() ? `<button class="btn" id="fillInfo">판형 찾아 채우기</button>` : ""}
-      <button class="btn ${!b.size && !isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
+      ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
+      <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
@@ -1353,7 +1353,8 @@ async function findCandidates(b) {
   return samePub.length ? samePub : rs;
 }
 async function applyInfo(b, r) {
-  const patch = { isbn: r.isbn || "", size: r.size || "" };
+  const patch = { size: r.size || "" };
+  if (r.isbn) patch.isbn = r.isbn; // 찾은 판의 ISBN도 같이 저장 (없으면 기존 값 유지)
   if (r.pages) patch.pages = r.pages;
   const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
   replaceBook(book);
@@ -1365,14 +1366,14 @@ async function chooseInfo(b) {
   try {
     const rs = (await findCandidates(b)).filter((r) => r.size || r.pages);
     if (!rs.length) { openSheet(`<p class="empty">맞는 책을 못 찾았어요. 판형 정보가 없는 책일 수 있어요.</p>`); return; }
-    openSheet(`<h2 style="margin:0 0 4px;font-size:18px">어떤 판인가요?</h2><p class="hint" style="margin-top:0">가지고 계신 책과 같은 출판사·판을 골라주세요.</p>` +
+    openSheet(`<h2 style="margin:0 0 4px;font-size:18px">어떤 판인가요?</h2><p class="hint" style="margin-top:0">가지고 계신 책과 같은 출판사·판을 골라주세요. 고른 판의 판형·쪽수·ISBN이 저장돼요.</p>` +
       rs.slice(0, 15).map((r, i) => `<div class="result"><h3>${esc(r.title)}${r.edition ? `<span class="tag">${esc(r.edition)}</span>` : ""}</h3>
         <div class="meta">${esc(cleanName(r.author))} · ${esc(cleanPub(r.publisher))}${r.date ? " · " + r.date.slice(0, 4) + "년" : ""}<br>
-        ${r.pages ? r.pages + "쪽" : "쪽수 없음"} · ${r.size ? esc(r.size) + "mm" : "판형 없음"}</div>
+        ${r.pages ? r.pages + "쪽" : "쪽수 없음"} · ${r.size ? esc(r.size) + "mm" : "판형 없음"}${r.isbn ? " · ISBN " + esc(r.isbn) : ""}${b.isbn && r.isbn === b.isbn ? ' <span class="tag">지금 저장된 판</span>' : ""}</div>
         <div class="acts"><button class="btn primary" data-i="${i}">이 책이에요</button></div></div>`).join(""));
     document.querySelectorAll(".sheet button[data-i]").forEach((el) => (el.onclick = async () => {
       el.disabled = true;
-      try { const nb = await applyInfo(b, rs[+el.dataset.i]); toast("판형·쪽수를 채웠어요"); openDetail(nb.id); }
+      try { const nb = await applyInfo(b, rs[+el.dataset.i]); toast("판형·쪽수·ISBN을 저장했어요"); openDetail(nb.id); }
       catch (e) { el.disabled = false; toast("저장 실패: " + e.message, true); }
     }));
   } catch (e) { openSheet(`<p class="empty">찾지 못했어요: ${esc(e.message)}</p>`); }

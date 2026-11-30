@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 5; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 6; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -85,7 +85,8 @@ async function search(url, env) {
   const seen = new Set();
   const results = [];
   for (const d of data.docs || []) {
-    const isbn13 = d.EA_ISBN || "";
+    // 낱권 ISBN이 없으면 세트 ISBN이라도 (오래된 책은 EA_ISBN이 비어 있는 경우가 있어요)
+    const isbn13 = String(d.EA_ISBN || d.SET_ISBN || "").replace(/[^0-9Xx]/g, "");
     if (!d.TITLE || (isbn13 && seen.has(isbn13))) continue;
     seen.add(isbn13);
     const { author, translator } = splitAuthor(d.AUTHOR || "");
