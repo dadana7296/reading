@@ -539,9 +539,9 @@ function openSettings() {
     <h2 style="margin:0 0 4px;font-size:18px">설정</h2>
     <p class="hint" style="margin-top:0">중계 서버 주소와 앱 비밀번호를 넣으면 노션과 이어져요. 이 기기에만 저장돼요.</p>
     <label class="lbl">서버 주소</label>
-    <input class="field" id="sServer" placeholder="https://reading.○○○.workers.dev" value="${esc(settings.server)}" autocomplete="off">
+    <input class="field" id="sServer" placeholder="https://reading.○○○.workers.dev" value="${esc(settings.server)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <label class="lbl">앱 비밀번호</label>
-    <input class="field" id="sToken" type="password" value="${esc(settings.token)}" autocomplete="off">
+    <input class="field" id="sToken" type="text" value="${esc(settings.token)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="row" style="margin-top:16px">
       <button class="btn" style="flex:1" id="sTest">연결 확인</button>
       <button class="btn primary" style="flex:1" id="sSave">저장</button>
