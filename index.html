@@ -68,7 +68,7 @@
     box-shadow: 1px 0 2px rgba(0,0,0,.28), -1px 0 1px rgba(0,0,0,.12), 0 3px 4px rgba(40,20,0,.18);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     transform-origin: bottom center; transition: transform .15s; }
-  .spine:active { transform: translateY(-6px); }
+  .spines:not(.editing) .spine:active { transform: translateY(-6px); }
   /* 둥근 책등처럼 보이게: 양끝은 어둡게, 가운데는 살짝 빛나게 */
   .spine::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
     background: linear-gradient(90deg, rgba(0,0,0,.38) 0%, rgba(0,0,0,.08) 10%, rgba(255,255,255,.20) 28%,
@@ -90,6 +90,12 @@
   .spine { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .slot.dragging .spine { opacity: .25; }
   .spine.ghost { transform: rotate(-4deg) scale(1.06); box-shadow: 0 14px 24px rgba(0,0,0,.35); transition: none; }
+  .sec-title .mini { margin-left: auto; border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; }
+  .sec-title .mini.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .spines.editing .spine { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
+  .spines.editing .slot:nth-child(2n) .spine { animation-delay: -.45s; }
+  @keyframes wiggle { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
   .shelf-tip { padding: 0 18px; margin: -4px 0 8px; font-size: 12px; color: var(--sub); }
 
   /* 아래 탭 */
@@ -339,9 +345,10 @@ function renderShelf() {
     : `<div class="empty">읽는 중인 책이 없어요.</div>`;
   html += `</section>`;
 
-  html += `<section class="shelf-sec"><div class="sec-title"><h2>다 읽은 책</h2><span>${done.length}권</span></div>`;
-  html += done.length > 1 && !f ? `<p class="shelf-tip">책등을 꾹 누른 채 움직이면 순서를 바꿀 수 있어요</p>` : "";
-  html += done.length ? `<div class="spines">${done.map(spineHtml).join("")}</div>` : `<div class="empty">아직 다 읽은 책이 없어요.</div>`;
+  html += `<section class="shelf-sec"><div class="sec-title"><h2>다 읽은 책</h2><span>${done.length}권</span>
+    ${done.length > 1 && !f ? `<button class="mini ${editMode ? "on" : ""}" id="editBtn">${editMode ? "완료" : "↔ 순서 바꾸기"}</button>` : ""}</div>`;
+  html += editMode ? `<p class="shelf-tip">책등을 끌어서 원하는 자리에 놓으세요. 다 됐으면 <b>완료</b>를 눌러주세요.</p>` : "";
+  html += done.length ? `<div class="spines ${editMode ? "editing" : ""}">${done.map(spineHtml).join("")}</div>` : `<div class="empty">아직 다 읽은 책이 없어요.</div>`;
   html += `</section>`;
 
   if (wish.length) {
@@ -350,7 +357,8 @@ function renderShelf() {
   }
   if (!list.length && f) html = `<div class="empty">"${esc(filterText)}"에 맞는 책이 없어요.</div>`;
   $("shelf").innerHTML = html;
-  $("shelf").querySelectorAll("button[data-id]").forEach((el) => (el.onclick = () => { if (!ignoreClick) openDetail(el.dataset.id); }));
+  $("shelf").querySelectorAll("button[data-id]").forEach((el) => (el.onclick = () => { if (!ignoreClick && !editMode) openDetail(el.dataset.id); }));
+  if ($("editBtn")) $("editBtn").onclick = () => { editMode = !editMode; renderShelf(); };
   const sp = $("shelf").querySelector(".spines");
   if (sp && !filterText.trim()) setupDrag(sp);
 }
@@ -361,66 +369,55 @@ let serverVersion = 0;
 let ignoreClick = false;
 let drag = null;
 
+let editMode = false; // "순서 바꾸기"를 켰을 때만 끌어서 옮겨요 (평소엔 눌러서 책 정보 보기)
+
 function setupDrag(container) {
+  if (!editMode) return;
   container.querySelectorAll(".spine").forEach((btn) => {
-    btn.addEventListener("touchstart", (e) => pressStart(btn, e.touches[0]), { passive: true });
-    btn.addEventListener("mousedown", (e) => { if (e.button === 0) pressStart(btn, e); });
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button > 0) return;
+      e.preventDefault();
+      beginDrag(btn, e);
+    });
   });
 }
-function pressStart(btn, pt) {
-  pressCancel();
-  const press = { btn, x: pt.clientX, y: pt.clientY };
-  press.timer = setTimeout(() => beginDrag(press), 380);
-  drag = { press };
-}
-function pressCancel() { if (drag && drag.press) clearTimeout(drag.press.timer); if (drag && !drag.active) drag = null; }
-function beginDrag(press) {
-  const slot = press.btn.parentElement;
-  const r = press.btn.getBoundingClientRect();
-  const ghost = press.btn.cloneNode(true);
+function beginDrag(btn, e) {
+  const slot = btn.parentElement;
+  const r = btn.getBoundingClientRect();
+  const ghost = btn.cloneNode(true);
   ghost.classList.add("ghost");
   Object.assign(ghost.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", zIndex: 40, pointerEvents: "none" });
   document.body.appendChild(ghost);
   slot.classList.add("dragging");
-  drag = { active: true, slot, ghost, dx: press.x - r.left, dy: press.y - r.top, container: slot.parentElement, id: slot.dataset.id };
-  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  drag = { slot, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, container: slot.parentElement, id: slot.dataset.id, pid: e.pointerId };
+  try { navigator.vibrate && navigator.vibrate(12); } catch {}
 }
-function dragMove(pt, e) {
-  if (!drag) return;
-  if (!drag.active) {
-    if (Math.hypot(pt.clientX - drag.press.x, pt.clientY - drag.press.y) > 8) pressCancel();
-    return;
-  }
-  if (e.cancelable) e.preventDefault();
-  drag.ghost.style.left = pt.clientX - drag.dx + "px";
-  drag.ghost.style.top = pt.clientY - drag.dy + "px";
-  const el = document.elementFromPoint(pt.clientX, pt.clientY);
+function dragMove(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  e.preventDefault();
+  drag.ghost.style.left = e.clientX - drag.dx + "px";
+  drag.ghost.style.top = e.clientY - drag.dy + "px";
+  const el = document.elementFromPoint(e.clientX, e.clientY);
   const target = el && el.closest(".slot");
   if (target && target !== drag.slot && target.parentElement === drag.container) {
     const r = target.getBoundingClientRect();
-    drag.container.insertBefore(drag.slot, pt.clientX < r.left + r.width / 2 ? target : target.nextSibling);
+    drag.container.insertBefore(drag.slot, e.clientX < r.left + r.width / 2 ? target : target.nextSibling);
   }
-  // 화면 끝에 가면 자동으로 스크롤
-  if (pt.clientY < 70) window.scrollBy(0, -12);
-  else if (pt.clientY > innerHeight - 110) window.scrollBy(0, 12);
+  if (e.clientY < 70) window.scrollBy(0, -12);
+  else if (e.clientY > innerHeight - 110) window.scrollBy(0, 12);
 }
-function dragEnd() {
-  if (!drag) return;
-  if (!drag.active) { pressCancel(); return; }
+function dragEnd(e) {
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
   const { slot, ghost, container, id } = drag;
   drag = null;
   ghost.remove();
   slot.classList.remove("dragging");
-  ignoreClick = true; setTimeout(() => (ignoreClick = false), 350);
   const ids = [...container.querySelectorAll(".slot")].map((x) => x.dataset.id);
   saveShelfOrder(ids, id);
 }
-document.addEventListener("touchmove", (e) => dragMove(e.touches[0], e), { passive: false });
-document.addEventListener("mousemove", (e) => dragMove(e, e));
-document.addEventListener("touchend", dragEnd);
-document.addEventListener("touchcancel", dragEnd);
-document.addEventListener("mouseup", dragEnd);
-document.addEventListener("contextmenu", (e) => { if (drag) e.preventDefault(); });
+document.addEventListener("pointermove", dragMove, { passive: false });
+document.addEventListener("pointerup", dragEnd);
+document.addEventListener("pointercancel", dragEnd);
 
 async function saveShelfOrder(ids, movedId) {
   const list = ids.map((id) => books.find((b) => b.id === id)).filter(Boolean);
@@ -505,6 +502,7 @@ function openDetail(id) {
     <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" class="${n <= (b.rating || 0) ? "on" : ""}" aria-label="별 ${n}개">★</button>`).join("")}</div>
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 보기 ↗</a>
+      ${!b.size && !isDemo() ? `<button class="btn wide" id="fillInfo">📏 국립중앙도서관에서 판형·쪽수 채우기</button>` : ""}
       <button class="btn" id="upCover">🖼 표지 올리기</button>
       <button class="btn" id="upSpine">📕 책등 올리기</button>
     </div>
@@ -514,6 +512,7 @@ function openDetail(id) {
   document.querySelectorAll(".stars button").forEach((el) => (el.onclick = () => {
     const n = +el.dataset.r; changeBook(b, { rating: n === b.rating ? 0 : n });
   }));
+  if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
 }
@@ -540,6 +539,57 @@ async function changeBook(b, patch) {
     if ($("sheetBg")) openDetail(prev.id);
     toast("노션 저장 실패: " + e.message, true);
   }
+}
+
+// ───────── 예전 책에 판형·쪽수·ISBN 채우기 ─────────
+async function findCandidates(b) {
+  const author = (b.author || "").split(/[,·]/)[0].trim();
+  let rs = await searchOnce(b.title, author, "", true);
+  if (!rs.length && author) rs = await searchOnce(b.title, "", "", true);
+  rs = rs.filter((r) => norm(r.title).startsWith(norm(b.title)) || norm(b.title).startsWith(norm(r.title)));
+  const samePub = rs.filter((r) => b.publisher && norm(cleanPub(r.publisher)).includes(norm(cleanPub(b.publisher))));
+  return samePub.length ? samePub : rs;
+}
+async function applyInfo(b, r) {
+  const patch = { isbn: r.isbn || "", size: r.size || "" };
+  if (r.pages) patch.pages = r.pages;
+  const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+  replaceBook(book);
+  return book;
+}
+async function chooseInfo(b) {
+  if (serverVersion < 4) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 새로고침하고 다시 해주세요", true); return; }
+  openSheet(`<div class="loading">국립중앙도서관에서 『${esc(b.title)}』 찾는 중…</div>`);
+  try {
+    const rs = (await findCandidates(b)).filter((r) => r.size || r.pages);
+    if (!rs.length) { openSheet(`<p class="empty">맞는 책을 못 찾았어요. 판형 정보가 없는 책일 수 있어요.</p>`); return; }
+    openSheet(`<h2 style="margin:0 0 4px;font-size:18px">어떤 판인가요?</h2><p class="hint" style="margin-top:0">가지고 계신 책과 같은 출판사·판을 골라주세요.</p>` +
+      rs.slice(0, 15).map((r, i) => `<div class="result"><h3>${esc(r.title)}${r.edition ? `<span class="tag">${esc(r.edition)}</span>` : ""}</h3>
+        <div class="meta">${esc(cleanName(r.author))} · ${esc(cleanPub(r.publisher))}${r.date ? " · " + r.date.slice(0, 4) + "년" : ""}<br>
+        ${r.pages ? r.pages + "쪽" : "쪽수 없음"} · ${r.size ? esc(r.size) + "mm" : "판형 없음"}</div>
+        <div class="acts"><button class="btn primary" data-i="${i}">이 책이에요</button></div></div>`).join(""));
+    document.querySelectorAll(".sheet button[data-i]").forEach((el) => (el.onclick = async () => {
+      el.disabled = true;
+      try { const nb = await applyInfo(b, rs[+el.dataset.i]); toast("판형·쪽수를 채웠어요"); openDetail(nb.id); }
+      catch (e) { el.disabled = false; toast("저장 실패: " + e.message, true); }
+    }));
+  } catch (e) { openSheet(`<p class="empty">찾지 못했어요: ${esc(e.message)}</p>`); }
+}
+async function fillAllMissing() {
+  if (serverVersion < 4) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 새로고침하고 다시 해주세요", true); return; }
+  const targets = books.filter((b) => !b.size);
+  if (!targets.length) { toast("판형이 빠진 책이 없어요"); return; }
+  let done = 0; const skipped = [];
+  for (const b of targets) {
+    $("toastRoot").innerHTML = `<div class="toast">판형 채우는 중… ${done + skipped.length + 1}/${targets.length}</div>`;
+    try {
+      const rs = (await findCandidates(b)).filter((r) => r.size);
+      // 후보가 딱 하나이거나, 모두 같은 판형이면 자동으로 채워요
+      if (rs.length && rs.every((r) => r.size === rs[0].size)) { await applyInfo(b, rs[0]); done++; }
+      else skipped.push(b.title);
+    } catch { skipped.push(b.title); }
+  }
+  toast(`${done}권 채웠어요` + (skipped.length ? ` · ${skipped.length}권은 판이 여러 개라 건너뛰었어요 (책을 눌러 직접 골라주세요)` : ""), skipped.length > 0);
 }
 
 // ───────── 이미지 올리기 (크기를 줄여서) ─────────
@@ -750,7 +800,9 @@ function openSettings() {
       <button class="btn" style="flex:1" id="sTest">연결 확인</button>
       <button class="btn primary" style="flex:1" id="sSave">저장</button>
     </div>
-    <p class="d-note">비워두고 저장하면 미리보기 모드로 돌아가요.</p>`);
+    <p class="d-note">비워두고 저장하면 미리보기 모드로 돌아가요.</p>
+    ${!isDemo() ? `<button class="btn" style="width:100%;margin-top:14px" id="sFill">📏 판형 없는 책 한꺼번에 채우기</button>` : ""}`);
+  if ($("sFill")) $("sFill").onclick = () => { closeSheet(); fillAllMissing(); };
   const read = () => ({ server: $("sServer").value.trim(), token: $("sToken").value.trim() });
   $("sTest").onclick = async () => {
     const old = settings; settings = read();
