@@ -137,8 +137,8 @@
 
   .drop-before { box-shadow: -3px 0 0 var(--accent) !important; }
   .drop-after { box-shadow: 3px 0 0 var(--accent) !important; }
-  .lying.drop-before { box-shadow: 0 3px 0 var(--accent) !important; }
-  .lying.drop-after { box-shadow: 0 -3px 0 var(--accent) !important; }
+  .lying.drop-before { box-shadow: 0 -3px 0 var(--accent) !important; }
+  .lying.drop-after { box-shadow: 0 3px 0 var(--accent) !important; }
   .ghost { transform: rotate(-3deg) scale(1.06) !important; box-shadow: 0 16px 28px rgba(0,0,0,.3) !important; animation: none !important; }
   .seg.three { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 
@@ -280,6 +280,9 @@
   .room2.lamp-off .night { background: rgba(40,30,40,.18); }
   .room2.editing [data-id] { touch-action: none; cursor: grab; animation: wiggle .9s ease-in-out infinite; }
   .room2 [data-id].dragging { opacity: .25; }
+  .drop-caret { position: absolute; z-index: 12; width: 3px; border-radius: 2px; background: #2c4a78; box-shadow: 0 0 0 2px rgba(255,255,255,.7); pointer-events: none; display: none; }
+  .room2 .srow.drop-zone { outline: none; }
+  .ghost { opacity: .85; transform: scale(1.06); box-shadow: 0 8px 18px rgba(0,0,0,.25) !important; }
   .room2.editing [data-furn] { touch-action: none; cursor: ew-resize; outline: 2px dashed rgba(44,74,120,.35); outline-offset: 3px; border-radius: 6px; }
   .room2 [data-furn].fmoving { outline-color: rgba(44,74,120,.8); }
   .srow.drop-zone { outline: 2px dashed rgba(44,74,120,.55); outline-offset: -2px; border-radius: 4px; }
@@ -925,42 +928,60 @@ function beginDrag(el, e) {
   drag = { el, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, id: el.dataset.id, pid: e.pointerId, target: null, after: false, zone: null };
   try { navigator.vibrate && navigator.vibrate(12); } catch {}
 }
-function clearDropMarks() { document.querySelectorAll(".drop-before,.drop-after,.drop-zone").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-zone")); }
+function clearDropMarks() { document.querySelectorAll(".drop-before,.drop-after,.drop-zone").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-zone")); const c = document.querySelector(".drop-caret"); if (c) c.style.display = "none"; }
 function dragMove(e) {
   if (!drag || e.pointerId !== drag.pid) return;
   e.preventDefault();
   drag.ghost.style.left = e.clientX - drag.dx + "px";
   drag.ghost.style.top = e.clientY - drag.dy + "px";
-  const hit = document.elementFromPoint(e.clientX, e.clientY);
+  const x = e.clientX, y = e.clientY;
   clearDropMarks();
-  const t = hit && hit.closest(".room2 [data-id]");
-  // 구역은 화면 위치로 판단 (테이블 > 책더미 > 책꽂이 칸 순서)
-  const inRect = (el) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-  const z = [...document.querySelectorAll(".table-zone, .room2 .srow")].find(inRect) || (hit && hit.closest("[data-zone]"));
-  drag.target = null; drag.zone = z ? z.dataset.zone : null;
-  const doneRows = [...document.querySelectorAll('.room2 .srow[data-zone="done"]')];
-  const rowEl = t && t !== drag.el ? t.closest(".srow") : z;
-  drag.row = rowEl ? doneRows.indexOf(rowEl) : -1;
-  if (t && t !== drag.el) {
-    const r = t.getBoundingClientRect();
-    const after = t.classList.contains("lying") ? e.clientY < r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
-    t.classList.add(after ? "drop-after" : "drop-before");
-    drag.target = t.dataset.id; drag.after = after;
-  } else if (z) {
-    z.classList.add("drop-zone");
-    // 칸의 빈 곳에 놓으면: 그 칸 맨 끝 (빈 칸이면 다음 칸 첫 책 앞)
-    if (z.matches(".srow")) {
-      const ids = [...z.querySelectorAll("[data-id]")].filter((x) => x !== drag.el);
-      if (ids.length) { drag.target = ids.at(-1).dataset.id; drag.after = true; }
-      else {
-        const rows = [...document.querySelectorAll(`.room2 .srow[data-zone="${z.dataset.zone}"]`)];
-        const next = rows.slice(rows.indexOf(z) + 1).flatMap((r) => [...r.querySelectorAll("[data-id]")]).find((x) => x !== drag.el);
-        if (next) { drag.target = next.dataset.id; drag.after = false; }
-      }
+  const room = document.querySelector(".room2");
+  const caret = room && (room.querySelector(".drop-caret") || room.appendChild(Object.assign(document.createElement("div"), { className: "drop-caret" })));
+  if (caret) caret.style.display = "none";
+  drag.target = null; drag.zone = null; drag.row = -1;
+  const R = (el) => el.getBoundingClientRect();
+  const others = (box) => [...box.querySelectorAll("[data-id]")].filter((el) => el !== drag.el);
+  let key = "none";
+  // 1) 테이블 위
+  const tz = document.querySelector(".table-zone"), tr = tz && R(tz);
+  if (tr && x >= tr.left - 10 && x <= tr.right + 10 && y >= tr.top - 20 && y <= tr.bottom + 10) {
+    drag.zone = "desk"; tz.classList.add("drop-zone");
+    const ls = others(tz);
+    // 위에서 아래로 쌓인 순서: 손가락보다 아래 있는 첫 책 위에 놓기
+    // 책더미는 위에서 아래 순서: 손가락보다 아래 있는 첫 책 위에 끼우기 (없으면 맨 아래)
+    const below = ls.find((el) => y < R(el).top + R(el).height / 2);
+    if (below) { drag.target = below.dataset.id; drag.after = false; below.classList.add("drop-before"); }
+    else if (ls.length) { const last = ls.at(-1); drag.target = last.dataset.id; drag.after = true; last.classList.add("drop-after"); }
+    key = "desk:" + drag.target;
+  } else {
+    // 2) 책꽂이 칸: 손가락 높이에서 가장 가까운 칸 (칸 사이 선반 위도 포함)
+    const rows = [...document.querySelectorAll(".room2 .srow")];
+    let best = null, bd = Infinity;
+    for (const r of rows) {
+      const rr = R(r); if (x < rr.left - 20 || x > rr.right + 20) continue;
+      const d = y < rr.top ? rr.top - y : y > rr.bottom ? y - rr.bottom : 0;
+      if (d < bd) { bd = d; best = r; }
+    }
+    if (best && bd < R(best).height * 0.6) {
+      drag.zone = best.dataset.zone;
+      const done = [...document.querySelectorAll('.room2 .srow[data-zone="done"]')];
+      drag.row = best.dataset.zone === "done" ? done.indexOf(best) : -1;
+      // 손가락 x 위치 기준으로 끼울 자리 (책 가운데보다 왼쪽이면 그 책 앞)
+      const ls = others(best).filter((el, i, arr) => arr.findIndex((o) => Math.abs(R(o).left - R(el).left) < 2) === i);
+      const rr = R(best), rm = R(room);
+      let gapX;
+      const nxt = ls.find((el) => x < R(el).left + R(el).width / 2);
+      if (nxt) { drag.target = nxt.dataset.id; drag.after = false; gapX = R(nxt).left - 2; }
+      else if (ls.length) { const last = ls.at(-1); drag.target = last.dataset.id; drag.after = true; gapX = R(last).right + 1; }
+      else gapX = x;
+      if (caret) Object.assign(caret.style, { display: "block", left: gapX - rm.left - 1.5 + "px", top: rr.top - rm.top + rr.height * 0.12 + "px", height: rr.height * 0.88 + "px" });
+      key = drag.zone + drag.row + ":" + drag.target + drag.after;
     }
   }
-  if (e.clientY < 70) window.scrollBy(0, -12);
-  else if (e.clientY > innerHeight - 110) window.scrollBy(0, 12);
+  if (key !== drag.key) { drag.key = key; if (key !== "none") try { navigator.vibrate && navigator.vibrate(6); } catch {} }
+  if (y < 70) window.scrollBy(0, -12);
+  else if (y > innerHeight - 110) window.scrollBy(0, 12);
 }
 function dragEnd(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
