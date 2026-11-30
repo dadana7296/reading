@@ -662,18 +662,28 @@ const ART = {
 // ───────── 사진 속 거실 (원목 붙박이 선반 + LED, 안락의자, Z 테이블, 플로어 램프) ─────────
 const PIC = {
   chair: `<svg viewBox="0 0 220 240">
-    <path d="M60 150 64 230M160 150 156 230" stroke="#97663e" stroke-width="7" stroke-linecap="round"/>
-    <path d="M58 40 60 154M162 40 160 154" stroke="#a87249" stroke-width="8" stroke-linecap="round"/>
-    <rect x="62" y="8" width="96" height="138" rx="18" fill="#e9e2d6"/><rect x="66" y="12" width="88" height="126" rx="16" fill="#f3eee5"/>
-    <path d="M74 24q36-7 72 0" stroke="#fbf8f2" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M60 178h100" stroke="#9e6a40" stroke-width="6" stroke-linecap="round"/>
-    <rect x="50" y="124" width="120" height="44" rx="15" fill="#e3dbcd"/><rect x="52" y="120" width="116" height="36" rx="14" fill="#f4efe7"/>
-    <path d="M60 128q50-6 100 0" stroke="#fbf8f2" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    <path d="M36 112q-2 60-6 118M184 112q2 60 6 118" stroke="#b37b4c" stroke-width="9" stroke-linecap="round" fill="none"/>
-    <path d="M38 180h20M162 180h20" stroke="#a87249" stroke-width="6" stroke-linecap="round"/>
-    <path d="M24 104q0-6 8-6h28v12H32q-8 0-8-6zM196 104q0-6-8-6h-28v12h28q8 0 8-6z" fill="#be8553"/>
-    <path d="M28 100h30M192 100h-30" stroke="#d9a571" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M27 108q14 4 33 2M193 108q-14 4-33 2" stroke="#9c6a40" stroke-width="1.6" fill="none" opacity=".6"/>
+    <!-- 뒤쪽 다리·기둥 -->
+    <path d="M88 150 96 204" stroke="#9a673e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M190 60 214 212" stroke="#a46d43" stroke-width="8" stroke-linecap="round"/>
+    <!-- 등받이 (뒤로 살짝 누운) -->
+    <path d="M84 12q0-8 9-8l100-3q10 0 10 9l-10 120q-1 9-10 9l-92 -6q-9-1-9-9z" fill="#e8e0d3"/>
+    <path d="M89 15q0-6 7-6l93-3q7 0 7 7l-9 112q-1 7-8 7l-84-5q-7-1-7-8z" fill="#f2ece2"/>
+    <path d="M98 20q44-5 88-4" stroke="#fbf8f2" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- 먼 쪽 팔걸이 -->
+    <path d="M6 72h66q6 0 6 5t-6 5H6q-5 0-5-5t5-5z" fill="#b97f4e"/><path d="M8 73h62" stroke="#d6a26e" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10 80 3 218" stroke="#a87249" stroke-width="8" stroke-linecap="round"/>
+    <!-- 방석 (두 겹) -->
+    <path d="M14 142h118q8 0 8 8v8q0 8-8 8H16q-8 0-8-8v-8q0-8 6-8z" fill="#e6ded1"/>
+    <path d="M132 142l58-16q6 2 6 8v6l-56 22z" fill="#ddd4c5"/>
+    <path d="M20 104 128 108l62-10q8 2 7 10l-1 8q-1 6-7 8l-62 22H18q-12 0-12-14v-10q0-18 14-18z" fill="#f3eee5"/>
+    <path d="M128 108 128 146" stroke="#e2d9cb" stroke-width="2"/>
+    <path d="M128 146l62-22" stroke="#e2d9cb" stroke-width="2"/>
+    <path d="M22 112q50 2 100 2" stroke="#fbf8f2" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- 앞쪽 가로대 -->
+    <path d="M10 170 134 176M140 176 204 152" stroke="#9e6a40" stroke-width="6" stroke-linecap="round"/>
+    <!-- 가까운 쪽 다리·팔걸이 -->
+    <path d="M138 90 142 230" stroke="#b37b4c" stroke-width="9" stroke-linecap="round"/>
+    <path d="M134 80h66q7 0 7 6t-7 6h-66q-6 0-6-6t6-6z" fill="#c08754"/><path d="M136 82h62" stroke="#dcaa75" stroke-width="2.2" stroke-linecap="round"/>
     </svg>`,
   ztable: `<svg viewBox="0 0 140 150"><path d="M88 22 46 128" stroke="#b07646" stroke-width="15" stroke-linecap="round"/><path d="M90 24 48 130" stroke="#c48a55" stroke-width="5" stroke-linecap="round" opacity=".6"/>
     <path d="M30 136h70l12-10" stroke="#9e683d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
