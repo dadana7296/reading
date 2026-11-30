@@ -529,7 +529,8 @@ function imgFailed(img) {
   setTimeout(loadBooks, 300);
 }
 
-function orderOf(b) { return b.order ?? localOrder[b.id] ?? null; }
+// 책장 순서는 이 기기에만 저장 (노션에는 안 보냄)
+function orderOf(b) { return localOrder[b.id] ?? b.order ?? null; }
 function byShelfOrder(a, b) {
   const oa = orderOf(a), ob = orderOf(b);
   if (oa !== null && ob !== null) return oa - ob;
@@ -1033,7 +1034,7 @@ async function moveBook(moved, ids, newStatus, pre) {
     list.forEach((b, k) => { if (b.id === moved.id) myOrder = (k + 1) * 10; else batch.push({ id: b.id, order: (k + 1) * 10 }); });
   }
   }
-  const useServer = !isDemo() && serverVersion >= 3;
+  const useServer = false; // 순서는 노션에 안 보냄
   const setOrder = (b, o) => { if (useServer) b.order = o; else localOrder[b.id] = o; };
   batch.forEach((c) => setOrder(books.find((b) => b.id === c.id), c.order));
   const prevState = { status: moved.status, order: moved.order, start: moved.start, end: moved.end };
@@ -1048,8 +1049,7 @@ async function moveBook(moved, ids, newStatus, pre) {
   store.set("booksCache", books);
   renderShelf();
   if (!useServer) {
-    if (newStatus) await changeBookQuiet(moved, { status: newStatus });
-    toast("순서는 이 기기에만 저장했어요. 몇 분 뒤 새로고침하면 노션에도 저장돼요");
+    if (newStatus) { await changeBookQuiet(moved, { status: newStatus }); toast(`「${newStatus === "읽고 싶은" ? "읽고 싶은 책" : newStatus}」으로 옮겼어요`); }
     return;
   }
   try {
