@@ -195,7 +195,7 @@
     background: linear-gradient(180deg, #f3ecdf 0, #eee6d7 var(--floor), #cdb79a var(--floor), #d6c2a6 calc(var(--floor) + 30px), #dcc9ae 100%); }
   .room::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--floor) - 6px); height: 6px; background: #e6e0d6; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
   .room > * { position: absolute; }
-  .lowshelf { display: grid; box-sizing: border-box; border-radius: 2px; z-index: 2;
+  .lowshelf { display: grid; align-content: start; box-sizing: border-box; border-radius: 2px; z-index: 2;
     background: linear-gradient(90deg, #4f3220, #6a4430 10%, #5f3d29 50%, #6a4430 90%, #4f3220);
     box-shadow: inset 0 2px 0 #7d5639, 0 16px 20px -12px rgba(50,30,12,.5); }
   .lowshelf .cubby { background: linear-gradient(180deg, rgba(0,0,0,.28), transparent 35%),
@@ -205,6 +205,13 @@
   .lowshelf .cubby-in { padding: 0 5px 3px; }
   .lowshelf .spine .vt { font-size: clamp(6px, 1.4vw, 10px); padding: 4px 0 3px; }
   .deco { z-index: 3; }
+  /* 책장 아래 비운 자리: 뒤판만 있고 선반 없음 */
+  .nook { position: absolute; z-index: 1; overflow: hidden; border-radius: 1px;
+    background: linear-gradient(180deg, rgba(0,0,0,.3), transparent 25%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 6px, rgba(0,0,0,.05) 6px 8px, transparent 8px 13px),
+      linear-gradient(90deg, #36211a, #432a1c 50%, #36211a);
+    box-shadow: inset 0 8px 12px -6px rgba(0,0,0,.55), inset 6px 0 10px -6px rgba(0,0,0,.5), inset -6px 0 10px -6px rgba(0,0,0,.5), inset 0 -4px 0 #7d5639; }
+  .nook > * { position: absolute; }
   .deco svg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
   .deco.lamp { cursor: pointer; z-index: 4; }
   .deco.chair { z-index: 6; filter: drop-shadow(0 8px 6px rgba(60,40,20,.2)); }
@@ -578,6 +585,10 @@ const ART = {
     <rect x="4" y="4" width="52" height="192" fill="#fff9e8"/><path d="M30 4v192M4 70h52M4 136h52" stroke="#e9e1d0" stroke-width="3"/>
     <rect x="0" y="0" width="60" height="200" fill="none" stroke="#e4dccb" stroke-width="5"/></svg>`,
 };
+ART.floorlamp = (on) => `<svg viewBox="0 0 50 200" preserveAspectRatio="xMidYMax meet"><defs><radialGradient id="fl"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs>
+  ${on ? `<ellipse cx="25" cy="32" rx="25" ry="20" fill="url(#fl)"/>` : ""}
+  <path d="M12 8h26l7 22H5z" fill="#1f1f1f"/><path d="M7 29.5h36" stroke="${on ? "#ffe3a3" : "#3a3a3a"}" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="24" y="30" width="2" height="164" fill="#1f1f1f"/><ellipse cx="25" cy="196" rx="12" ry="3.2" fill="#1f1f1f"/></svg>`;
 let lampOn = store.get("lampOn", true);
 
 function renderShelf() {
@@ -587,65 +598,66 @@ function renderShelf() {
   const zone = { done: [], wish: [], desk: [] };
   for (const b of sorted) zone[zoneOf(b)].push(b);
 
-  // ── 크기 (완전 정면에서 본 방)
+  // ── 크기 (완전 정면)
   const W = Math.min(860, Math.max(320, ($("shelf").clientWidth || innerWidth)));
   const k = W / 390;
   const winW = Math.round(W * 0.07);
   const cols = W >= 640 ? 4 : 3, FR = Math.round(7 * k), DV = Math.round(5 * k), PAD = 4;
-  const shelfW = Math.round(W * (W >= 640 ? 0.5 : 0.58));
-  const shelfX = winW + Math.round(W * 0.05);
+  const shelfX = winW + Math.round(W * 0.04);
+  const shelfW = W - shelfX - Math.round(W * 0.04);
   const cubbyW = Math.floor((shelfW - FR * 2 - DV * (cols - 1)) / cols);
-  const innerH = Math.round(cubbyW * 0.92);
+  const innerH = Math.round(cubbyW * (W >= 640 ? 0.62 : 0.8));
   const MM = (innerH - 6) / 235;
   const doneC = pack(toItems(zone.done, MM, innerH), cubbyW - PAD * 2);
-  const rows = Math.max(4, Math.ceil(doneC.length / cols));
+  const rows = Math.max(2, Math.ceil(doneC.length / cols));   // 위쪽 선반 칸
+  const nookH = innerH * 2 + DV;                                 // 아래 2단을 비운 자리
   const plinth = Math.round(8 * k);
-  const shelfH = FR * 2 + rows * innerH + (rows - 1) * DV + plinth;
-  const shelfTop = Math.round(22 * k);
-  const floorY = shelfTop + shelfH;                 // 책꽂이가 위~가운데 약 65%
-  const H = Math.round(floorY / 0.68);              // 아래 30%쯤이 앞쪽 바닥
-  // 오른쪽: 벽에 붙은 수납장 + 그 위 스탠드·읽고 싶은 책
-  const cabX = shelfX + shelfW + Math.round(W * 0.04), cabW = W - cabX - Math.round(W * 0.03);
-  const cabH = Math.round(cabW * 0.5), cabTop = floorY - cabH;
-  const lampW = Math.round(30 * k), lampH = Math.round(lampW * 2);
-  // 앞쪽: 오른쪽 아래 안락의자, 그 옆(왼쪽) C형 테이블
-  const chairW = Math.round(W * (W >= 640 ? 0.3 : 0.4)), chairH = Math.round(chairW * 170 / 220);
-  const chairX = W - chairW - Math.round(W * 0.03), chairBottom = H - Math.round(14 * k);
-  const tableW = Math.round(chairW * 0.42), tableH = Math.round(chairH * 0.58);
-  const tableX = chairX - tableW - Math.round(4 * k), tableBottom = chairBottom - Math.round(2 * k);
-  const tTop = tableBottom - tableH;
-  const MMf = tableW / 300;                          // 앞쪽 물건(책) 크기
+  const gridH = rows * innerH + (rows - 1) * DV;
+  const shelfH = FR * 2 + gridH + DV + nookH + plinth;
+  // 책장 위: 읽고 싶은 책 더미
+  const MMw = MM * 1.0, maxPile = Math.round(innerH * 0.9);
+  const shelfTop = Math.round(18 * k) + maxPile;
+  const floorY = shelfTop + shelfH;
+  const H = floorY + Math.round(30 * k);
 
   let cells = "";
   for (let i = 0; i < rows * cols; i++) cells += `<div class="cubby" data-zone="done"><div class="cubby-in" style="height:${innerH}px">${(doneC[i] || []).map((it) => itemHtml(it, MM)).join("")}</div></div>`;
 
-  // 테이블 위: 읽고 있는 책을 눕혀서 + 머그컵
+  // ── 아래 빈 공간(선반 없음): 플로어 스탠드 · C형 테이블 · 안락의자
+  const nookW = shelfW - FR * 2;
+  const chairH = Math.round(nookH * 0.7), chairW = Math.round(chairH * 220 / 170);
+  const tableH = Math.round(chairH * 0.58), tableW = Math.round(chairW * 0.42);
+  const lampH = Math.round(nookH * 0.94), lampW = Math.round(lampH / 4);
+  const chairX = nookW - chairW - Math.round(nookW * 0.04);
+  const tableX = chairX - tableW - Math.round(4 * k);
+  const lampX = Math.max(Math.round(nookW * 0.05), tableX - lampW - Math.round(nookW * 0.08));
+  const MMf = tableW / 300;
   const mugW = Math.round(tableW * 0.26);
   const deskBooks = zone.desk.length ? `<div class="pile">${zone.desk.map((b) => lyingEl(b, MMf)).join("")}</div>` : "";
-  const tableZone = `<div class="table-zone" data-zone="desk" style="left:${tableX - 4}px;width:${tableW + 8}px;top:${tTop - Math.round(chairH * 0.6)}px;height:${Math.round(chairH * 0.6) + 6}px">
-    <div class="table-books">${deskBooks}<span class="mug" style="width:${mugW}px;height:${Math.round(mugW * 30 / 34)}px">${ART.mug}</span></div></div>`;
+  const tTop = nookH - tableH;
+  const nook = `<div class="nook" style="left:${FR}px;top:${FR + gridH + DV}px;width:${nookW}px;height:${nookH}px">
+    <div class="glow" style="left:${lampX + lampW / 2}px;top:${nookH - lampH + lampH * 0.12}px"></div>
+    <div class="deco lamp" id="lampBtn" role="button" aria-label="스탠드 켜고 끄기" style="left:${lampX}px;top:${nookH - lampH}px;width:${lampW}px;height:${lampH}px">${ART.floorlamp(lampOn)}</div>
+    <div class="deco chair" style="left:${chairX}px;top:${nookH - chairH}px;width:${chairW}px;height:${chairH}px">${ART.chair}</div>
+    <div class="deco table" style="left:${tableX}px;top:${tTop}px;width:${tableW}px;height:${tableH}px">${ART.table}</div>
+    <div class="table-zone" data-zone="desk" style="left:${tableX - 4}px;width:${tableW + 8}px;top:${Math.max(0, tTop - Math.round(innerH * 0.9))}px;height:${Math.min(tTop, Math.round(innerH * 0.9)) + 6}px">
+      <div class="table-books">${deskBooks}<span class="mug" style="width:${mugW}px;height:${Math.round(mugW * 30 / 34)}px">${ART.mug}</span></div></div>
+  </div>`;
 
-  // 수납장 위: 스탠드 + 읽고 싶은 책 더미
-  const piles = [[]]; let acc = 0; const maxPile = Math.round(innerH * 1.1);
-  const MMc = Math.min(MM * 1.05, (cabW - lampW - 14) / 240);
-  for (const b of zone.wish) { const t = bookDims(b, MMc).t; if (acc + t > maxPile && piles.at(-1).length) { piles.push([]); acc = 0; } piles.at(-1).push(b); acc += t; }
-  const pileZone = `<div class="pile-zone" data-zone="wish" style="left:${cabX + lampW + 6}px;width:${cabW - lampW - 8}px;top:${cabTop - maxPile - 6}px;height:${maxPile + 8}px">
-    ${piles.map((p) => `<div class="pile">${p.map((b) => lyingEl(b, MMc)).join("")}</div>`).join("")}</div>`;
+  // ── 책장 위: 읽고 싶은 책 (너무 높아지면 옆에 한 더미 더)
+  const piles = [[]]; let acc = 0;
+  for (const b of zone.wish) { const t = bookDims(b, MMw).t; if (acc + t > maxPile && piles.at(-1).length) { piles.push([]); acc = 0; } piles.at(-1).push(b); acc += t; }
+  const pileZone = `<div class="pile-zone" data-zone="wish" style="left:${shelfX + Math.round(shelfW * 0.06)}px;width:${Math.round(shelfW * 0.88)}px;top:${shelfTop - maxPile - 4}px;height:${maxPile + 6}px">
+    ${piles.map((p) => `<div class="pile">${p.map((b) => lyingEl(b, MMw)).join("")}</div>`).join("")}</div>`;
 
   const editing = editMode && !f;
   let html = `<div class="shelf-bar">${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 수납장 위는 읽고 싶은 책, 책꽂이에 꽂으면 다 읽은 책이 돼요.</p>`;
+  if (editing) html += `<p class="shelf-tip">책을 끌어서 옮겨요. 테이블에 올리면 읽는 중, 책장 위는 읽고 싶은 책, 칸에 꽂으면 다 읽은 책이 돼요.</p>`;
   html += `<div class="room ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px;--floor:${floorY}px">
-    <div class="window" style="left:0;top:${shelfTop - 4}px;width:${winW}px;height:${Math.round(shelfH * 0.8)}px">${ART.window}</div>
+    <div class="window" style="left:0;top:${shelfTop - 4}px;width:${winW}px;height:${Math.round(shelfH * 0.7)}px">${ART.window}</div>
     <div class="sunlight" style="left:${winW}px;top:${shelfTop - 4}px;width:${Math.round(W * 0.75)}px;height:${H - shelfTop}px"></div>
-    <div class="lowshelf" style="left:${shelfX}px;top:${shelfTop}px;width:${shelfW}px;height:${shelfH}px;padding:${FR}px ${FR}px ${FR + plinth}px;gap:${DV}px;grid-template-columns:repeat(${cols}, ${cubbyW}px)">${cells}</div>
-    <div class="deco cabinet" style="left:${cabX}px;top:${cabTop}px;width:${cabW}px;height:${cabH}px">${ART.cabinet}</div>
-    <div class="glow" style="left:${cabX + lampW / 2 + 4}px;top:${cabTop - lampH * 0.7}px"></div>
-    <div class="deco lamp" id="lampBtn" role="button" aria-label="스탠드 켜고 끄기" style="left:${cabX + 4}px;top:${cabTop - lampH + 2}px;width:${lampW}px;height:${lampH}px">${ART.lamp(lampOn)}</div>
     ${pileZone}
-    <div class="deco chair" style="left:${chairX}px;top:${chairBottom - chairH}px;width:${chairW}px;height:${chairH}px">${ART.chair}</div>
-    <div class="deco table" style="left:${tableX}px;top:${tTop}px;width:${tableW}px;height:${tableH}px">${ART.table}</div>
-    ${tableZone}
+    <div class="lowshelf" style="left:${shelfX}px;top:${shelfTop}px;width:${shelfW}px;height:${shelfH}px;padding:${FR}px ${FR}px 0;gap:${DV}px;grid-template-columns:repeat(${cols}, ${cubbyW}px);grid-auto-rows:${innerH}px">${cells}${nook}</div>
     <div class="night"></div>
   </div>`;
   $("shelf").innerHTML = html;
