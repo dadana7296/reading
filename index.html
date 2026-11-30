@@ -768,15 +768,19 @@ function renderShelf() {
     usable - (shown("landscape") ? frameW + 18 : 0) - (shown("cat") ? catW + 18 : 0),
     usable - (shown("lamp") ? lampW + 18 : 0) - (shown("diffuser") ? diffW + 14 : 0) - (shown("plant") ? plantW + 18 : 0),
   ];
+  // 책의 칸 = 순서 번호의 천의 자리 (0~999 첫째 칸, 1000~1999 둘째 칸…). 칸이 차면 다음 칸으로 넘어가요
   const items = toItems(zone.done, MM, rowH);
-  const shelves = []; let cur = [], used = 0;
+  const shelves = [[]]; let used = 0;
   for (const it of items) {
-    const cap = caps[shelves.length] ?? usable;
+    const o = orderOf(it.b || it.books[0]);
+    const want = o == null ? 0 : Math.max(0, Math.floor(o / 1000));
+    while (shelves.length - 1 < want) { shelves.push([]); used = 0; }
+    let cur = shelves.at(-1);
+    const cap = caps[shelves.length - 1] ?? usable;
     const need = it.w + (cur.length ? (it.type === "spine" && cur.at(-1).type === "spine" ? 1 : 8) : 0);
-    if (cur.length && used + need > cap) { shelves.push(cur); cur = []; used = 0; }
+    if (cur.length && used + need > cap) { shelves.push([]); cur = shelves.at(-1); used = 0; }
     used += cur.length ? need : it.w; cur.push(it);
   }
-  shelves.push(cur);
   while (shelves.length < 3) shelves.push([]);
 
   // 세로 배치: 위에서부터 다 읽은 칸들 → 읽고 싶은 칸 → 아래 빈 판
@@ -933,18 +937,33 @@ function dragMove(e) {
   const inRect = (el) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
   const z = [...document.querySelectorAll(".table-zone, .room2 .srow")].find(inRect) || (hit && hit.closest("[data-zone]"));
   drag.target = null; drag.zone = z ? z.dataset.zone : null;
+  const doneRows = [...document.querySelectorAll('.room2 .srow[data-zone="done"]')];
+  const rowEl = t && t !== drag.el ? t.closest(".srow") : z;
+  drag.row = rowEl ? doneRows.indexOf(rowEl) : -1;
   if (t && t !== drag.el) {
     const r = t.getBoundingClientRect();
     const after = t.classList.contains("lying") ? e.clientY < r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
     t.classList.add(after ? "drop-after" : "drop-before");
     drag.target = t.dataset.id; drag.after = after;
-  } else if (z) z.classList.add("drop-zone");
+  } else if (z) {
+    z.classList.add("drop-zone");
+    // 칸의 빈 곳에 놓으면: 그 칸 맨 끝 (빈 칸이면 다음 칸 첫 책 앞)
+    if (z.matches(".srow")) {
+      const ids = [...z.querySelectorAll("[data-id]")].filter((x) => x !== drag.el);
+      if (ids.length) { drag.target = ids.at(-1).dataset.id; drag.after = true; }
+      else {
+        const rows = [...document.querySelectorAll(`.room2 .srow[data-zone="${z.dataset.zone}"]`)];
+        const next = rows.slice(rows.indexOf(z) + 1).flatMap((r) => [...r.querySelectorAll("[data-id]")]).find((x) => x !== drag.el);
+        if (next) { drag.target = next.dataset.id; drag.after = false; }
+      }
+    }
+  }
   if (e.clientY < 70) window.scrollBy(0, -12);
   else if (e.clientY > innerHeight - 110) window.scrollBy(0, 12);
 }
 function dragEnd(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
-  const { el, ghost, id, target, after } = drag;
+  const { el, ghost, id, target, after, row } = drag;
   let zone = drag.zone;
   drag = null;
   ghost.remove(); el.classList.remove("dragging");
@@ -957,6 +976,7 @@ function dragEnd(e) {
   // 옮긴 자리의 상태 (다 읽은 칸 안에서 옮길 땐 '중단'은 그대로)
   let status = ZONE_STATUS[zone];
   if (zone === "done" && moved.status === "중단") status = "중단";
+  if (zone === "done" && row >= 0) { moveToRow(moved, row, target, after, status === moved.status ? null : status); return; }
   const zoneIds = books.filter((b) => b.id !== id && zoneOf(b) === zone).sort(byShelfOrder).map((b) => b.id);
   const pos = tb ? zoneIds.indexOf(target) + (after ? 1 : 0) : zoneIds.length;
   zoneIds.splice(pos, 0, id);
@@ -967,12 +987,42 @@ document.addEventListener("pointerup", dragEnd);
 document.addEventListener("pointercancel", dragEnd);
 
 // 한 권 옮기기: 순서 + (바뀌었으면) 상태를 노션에 한 번에 보내요
-async function moveBook(moved, ids, newStatus) {
+// 다 읽은 칸들: 놓은 칸 번호에 맞게 순서 번호를 정해요 (바꿔야 하는 책만 다시 매김)
+function moveToRow(moved, R, target, after, newStatus) {
+  const rowsEl = [...document.querySelectorAll('.room2 .srow[data-zone="done"]')];
+  const rows = rowsEl.map((r) => [...new Set([...r.querySelectorAll("[data-id]")].map((x) => x.dataset.id))].filter((x) => x !== moved.id));
+  while (rows.length <= R) rows.push([]);
+  const tr = rows[R], ti = target ? tr.indexOf(target) : -1;
+  tr.splice(ti >= 0 ? ti + (after ? 1 : 0) : tr.length, 0, moved.id);
+  const get = (x) => books.find((b) => b.id === x);
+  let prev = -Infinity, myOrder = null; const batch = [];
+  rows.forEach((ids, i) => {
+    const lo = i * 1000, hi = lo + 1000;
+    const ok = (o) => o != null && o >= lo && o < hi && o > prev;
+    ids.forEach((x, j) => {
+      const b = get(x); if (!b) return;
+      let o = x === moved.id ? null : orderOf(b);
+      if (!ok(o)) {
+        const base = Math.max(prev, lo);
+        const nb = ids[j + 1] && get(ids[j + 1]); const no = nb ? orderOf(nb) : null;
+        o = no != null && no > base && no < hi && ids[j + 1] !== moved.id ? (base + no) / 2 : base + 10;
+        o = Math.round(o * 1000) / 1000;
+        if (x === moved.id) myOrder = o; else batch.push({ id: x, order: o });
+      }
+      prev = o;
+    });
+  });
+  moveBook(moved, null, newStatus, { myOrder, batch });
+}
+
+async function moveBook(moved, ids, newStatus, pre) {
+  let batch = [];
+  let myOrder;
+  if (pre) { myOrder = pre.myOrder; batch = pre.batch; }
+  else {
   const list = ids.map((x) => books.find((b) => b.id === x)).filter(Boolean);
   const i = list.findIndex((b) => b.id === moved.id);
   const others = list.filter((b) => b.id !== moved.id);
-  let batch = [];
-  let myOrder;
   if (others.every((b) => orderOf(b) !== null)) {
     const prev = list[i - 1] ? orderOf(list[i - 1]) : null;
     const next = list[i + 1] ? orderOf(list[i + 1]) : null;
@@ -981,6 +1031,7 @@ async function moveBook(moved, ids, newStatus) {
   } else {
     // 순서 번호가 없는 책이 있으면 이 칸 책들에 한 번만 번호를 매겨요
     list.forEach((b, k) => { if (b.id === moved.id) myOrder = (k + 1) * 10; else batch.push({ id: b.id, order: (k + 1) * 10 }); });
+  }
   }
   const useServer = !isDemo() && serverVersion >= 3;
   const setOrder = (b, o) => { if (useServer) b.order = o; else localOrder[b.id] = o; };
