@@ -289,7 +289,7 @@
   .bc-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); white-space: nowrap; }
   .bc-tabs button span { font-weight: 500; font-size: 11px; opacity: .7; }
   .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
+  .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 6; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
   .stk-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
   .stk-row { display: flex; align-items: flex-end; justify-content: center; gap: 2px; margin-bottom: -1px; }
@@ -322,6 +322,19 @@
   #recapView { padding: 4px 4px 120px; }
   .month-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
   .month-chips button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; color: var(--sub); }
+  #listView { padding: 4px 2px 120px; }
+  .list-bar { display: flex; justify-content: space-between; align-items: center; margin: 2px 2px 8px; font-size: 13px; color: var(--sub); }
+  .list-bar select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; font: inherit; font-size: 13px; background: #fff; color: var(--ink); }
+  .blist { display: grid; gap: 8px; }
+  .brow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 12px; font: inherit; color: var(--ink); }
+  .bthumb { width: 44px; height: 64px; flex: none; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,.15); background: #eee; }
+  .bthumb img, .bthumb span { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .binfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .binfo b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .binfo small { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bmeta { display: flex; gap: 8px; align-items: center; }
+  .bmeta i { font-style: normal; font-size: 11px; padding: 1px 8px; color: var(--ink); }
+  .bstar { color: #e8b400; letter-spacing: -1px; }
   .month-chips.center { justify-content: safe center; }
   .month-chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
@@ -578,12 +591,13 @@
 
 <main>
   <!-- 책장 -->
+  <div class="filter hidden" id="filterBox"><input class="field" id="filterInput" placeholder="내 책 찾기 (제목·저자)" autocomplete="off"></div>
   <div id="shelfView">
-    <div class="filter hidden" id="filterBox"><input class="field" id="filterInput" placeholder="내 책장에서 찾기 (제목·저자)" autocomplete="off"></div>
     <div id="shelf"><div class="loading">책장을 불러오는 중…</div></div>
   </div>
 
   <!-- 책 추가 -->
+  <div id="listView" class="hidden"></div>
   <div id="recapView" class="hidden"></div>
   <div id="addView" class="hidden">
     <div class="add-wrap">
@@ -614,6 +628,7 @@
 
 <nav class="tabs">
   <button id="tabShelf" class="on">책장</button>
+  <button id="tabList">목록</button>
   <button id="tabRecap">돌아보기</button>
   <button id="tabAdd">책 추가</button>
 </nav>
@@ -624,7 +639,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01s";
+const APP_VERSION = "2026-12-01u";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1032,23 +1047,31 @@ PIC.clock = () => {
 };
 // 늘어진 화분: 화분 위 잎에서 줄기가 화분 가장자리를 넘어 아래로 흘러내려요
 PIC.trail = (() => {
-  const leaf = (x, y, r, c) => `<path d="M${x} ${y}c-5-2-7-7-4-10 2-2 4-1 4 1 0-2 2-3 4-1 3 3 1 8-4 10z" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
-  const vine = (d, pts) => `<path d="${d}" stroke="#4f7f42" stroke-width="1.4" fill="none" stroke-linecap="round"/>` + pts.map(([x, y, r], i) => leaf(x, y, r, i % 2 ? "#6a9a55" : "#7fae63")).join("");
+  const leaf = (x, y, r, c, k = 1) => `<path d="M${x} ${y}c${-5*k} ${-2*k} ${-7*k} ${-7*k} ${-4*k} ${-10*k} ${2*k} ${-2*k} ${4*k} ${-1*k} ${4*k} ${1*k} 0 ${-2*k} ${2*k} ${-3*k} ${4*k} ${-1*k} ${3*k} ${3*k} ${1*k} ${8*k} ${-4*k} ${10*k}z" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
+  const C = ["#5f8f47", "#6f9e4f", "#7fae63", "#8bbb6b"];
+  // 줄기마다 [시작x, 끝x, 길이, 흔들림]
+  const vines = [[30, 14, 132, -1], [34, 22, 118, 1], [38, 28, 140, -1], [43, 36, 104, 1], [48, 44, 126, -1], [52, 55, 112, 1], [57, 62, 136, -1], [62, 70, 108, 1], [66, 78, 128, -1], [70, 86, 120, 1]];
+  let body = "";
+  vines.forEach(([x0, x1, len, w], vi) => {
+    const pts = [];
+    for (let y = 40; y <= len; y += 7) { const t = (y - 40) / (len - 40); pts.push([x0 + (x1 - x0) * Math.min(1, t * 1.6) + Math.sin(y / 9 + vi) * 2.2 * w, y]); }
+    body += `<path d="M${x0} 34 ${pts.map(([x, y]) => `L${x.toFixed(1)} ${y}`).join(" ")}" stroke="#4b7a3e" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    pts.forEach(([x, y], i) => { if (i % 1 === 0) body += leaf(x + (i % 2 ? 2.5 : -2.5), y, (i % 2 ? 50 : -50) + w * 10, C[(i + vi) % 4], y > len - 12 ? 0.75 : 0.95); });
+  });
+  const crown = [];
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI, r = 18 + (i % 3) * 3; crown.push([50 - Math.cos(a) * (r + 6), 34 - Math.sin(a) * r * 0.55, (i / 26) * 180 - 90]); }
   return `<svg viewBox="0 0 100 150">
     <path d="M31 36h38l-4 26H35z" fill="#efeae2"/><path d="M29 33h42v5H29z" fill="#f6f2ec"/>
-    ${vine("M33 34C24 38 20 50 21 64 22 84 18 104 20 128", [[24,44,-40],[20,56,-60],[22,70,-30],[19,84,-60],[21,98,-30],[18,112,-60],[21,126,-20]])}
-    ${vine("M67 34C77 40 80 52 79 66 78 86 82 100 80 118", [[76,44,40],[80,58,60],[78,72,30],[81,86,60],[79,100,30],[81,114,50]])}
-    ${vine("M46 35C42 44 40 56 41 70 42 86 39 98 40 108", [[43,46,-20],[40,60,-40],[42,74,-10],[39,88,-40],[41,102,-10]])}
-    ${vine("M57 35C60 46 61 58 59 72 58 82 60 90 59 96", [[58,48,20],[61,62,40],[59,76,15],[60,90,35]])}
-    ${[[30,30,-50],[38,26,-20],[47,24,0],[56,25,15],[64,28,40],[71,32,60],[42,30,-30],[52,29,10],[60,31,30]].map(([x, y, r], i) => leaf(x, y, r, i % 3 ? "#6f9e4f" : "#86b562")).join("")}
+    ${body}
+    ${crown.map(([x, y, r], i) => leaf(x, y, r, C[i % 4], 1.05)).join("")}
   </svg>`;
 })();
 // 디지털 시계
 PIC.dclock = () => {
   const n = new Date(Date.now() + 9 * 3600e3), hh = String(n.getUTCHours()).padStart(2, "0"), mm = String(n.getUTCMinutes()).padStart(2, "0");
-  return `<svg viewBox="0 0 90 50"><rect x="2" y="4" width="86" height="42" rx="8" fill="#e9e2d6"/><rect x="7" y="9" width="76" height="32" rx="5" fill="#2b2622"/>
-    <text x="45" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#ffb36b" font-family="'Courier New', monospace" letter-spacing="1">${hh}:${mm}</text>
-    <path d="M14 46h10M66 46h10" stroke="#cfc6b8" stroke-width="3" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 90 50"><rect x="2" y="4" width="86" height="42" rx="9" fill="#fbfaf7" stroke="#e2ddd4" stroke-width="1.5"/>
+    <text x="45" y="33" text-anchor="middle" font-size="21" font-weight="700" fill="#222" font-family="'Courier New', monospace" letter-spacing="1">${hh}:${mm}</text>
+    <path d="M14 46h10M66 46h10" stroke="#d6d0c6" stroke-width="3" stroke-linecap="round"/></svg>`;
 };
 setInterval(() => {
   document.querySelectorAll('[data-prop="clock"]').forEach((el) => (el.innerHTML = PIC.clock()));
@@ -1079,12 +1102,17 @@ function renderShelf() {
   const sorted = books.slice().sort(byShelfOrder);
   const zone = { done: [], wish: [], desk: [], stop: [] };
   for (const b of sorted) zone[zoneOf(b)].push(b);
-  if (!zone[shelfTab]) shelfTab = "done";
-  // 처음 한 번: 탭마다 순서 번호를 0칸부터 다시 매김 (배치는 그대로, 칸 번호 체계로)
-  if (store.get("needRenumber", false)) {
-    for (const z of Object.keys(zone)) zone[z].forEach((bk, i) => (localOrder[bk.id] = (i + 1) * 10 >= 1000 ? 990 + i * 0.01 : (i + 1) * 10));
-    store.set("localOrder", localOrder); store.set("needRenumber", false);
+  // 책장은 꾸미기용 하나: 모든 책을 한 책장에 (상태 구분은 '목록' 탭에서)
+  if (!store.get("layoutV4", false)) {
+    const all = [...zone.done, ...zone.desk, ...zone.wish, ...zone.stop];
+    let i = 0; for (const bk of all) { localOrder[bk.id] = Math.floor(i / 25) * 1000 + (i % 25 + 1) * 10; i++; }
+    for (const k of Object.keys(propPos)) if (propPos[k] && TABS.some(([z]) => z === propPos[k].zone)) { if (propPos[k].zone === "done" || propPos[k].on) propPos[k].zone = "shelf"; else delete propPos[k]; }
+    store.set("localOrder", localOrder); store.set("propPlace", propPos); store.set("layoutV4", true); store.set("needRenumber", false);
   }
+  shelfTab = "shelf";
+  zone.shelf = sorted;
+  // 처음 한 번: 탭마다 순서 번호를 0칸부터 다시 매김 (배치는 그대로, 칸 번호 체계로)
+
 
   const W = Math.min(900, Math.max(320, ($("shelf").clientWidth || innerWidth)));
   const caseW = Math.round(Math.min(W * 0.92, 620)), caseX = Math.round((W - caseW) / 2);
@@ -1115,8 +1143,8 @@ function renderShelf() {
   const isStacked = (k) => propPos[k] && propPos[k].on && targetExists(propPos[k].on) && propPos[k].on !== "p:" + k;
   const stackOn = {};
   selected.filter(isStacked).forEach((k) => (stackOn[propPos[k].on] = stackOn[propPos[k].on] || []).push(k));
-  const inShelf = selected.filter((k) => !isStacked(k) && propPos[k] && propPos[k].zone === shelfTab);
-  const tops = selected.filter((k) => !isStacked(k) && (!propPos[k] || propPos[k].zone === "top" || !TABS.some(([z]) => z === propPos[k].zone)));
+  const inShelf = selected.filter((k) => !isStacked(k) && propPos[k] && propPos[k].zone === "shelf");
+  const tops = selected.filter((k) => !isStacked(k) && !(propPos[k] && propPos[k].zone === "shelf"));
   const stackAbove = (keys, h, depth = 0) => {
     if (depth > 6) return "";
     const names = keys.flatMap((key) => stackOn[key] || []);
@@ -1167,8 +1195,7 @@ function renderShelf() {
 
   const editing = editMode && !f;
   const counts = Object.fromEntries(TABS.map(([z]) => [z, zone[z].length]));
-  let html = `<div class="bc-tabs">${TABS.map(([z, n]) => `<button class="${z === shelfTab ? "on" : ""}" data-tab="${z}">${n} <span>${counts[z]}</span></button>`).join("")}</div>
-    <div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
+  let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
   if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요.</p>`;
   html += `<div class="room2 bc ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
     <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k) => `<div class="stk-col">${stackAbove(["p:" + k], topFit)}${propHtml(k, topFit)}</div>`).join("")}</div>
@@ -1178,7 +1205,7 @@ function renderShelf() {
     </div>
     <div class="bc-shadow" style="left:${caseX + 6}px;width:${caseW - 12}px;top:${top + caseH - 2}px"></div>
   </div>`;
-  if (!list.length) html += `<p class="empty" style="margin-top:-8px">${{ done: "다 읽은 책이 아직 없어요.", desk: "읽고 있는 책이 없어요.", wish: "읽고 싶은 책이 없어요.", stop: "중단한 책이 없어요." }[shelfTab]}</p>`;
+  if (!list.length) html += `<p class="empty" style="margin-top:-8px">아직 책이 없어요. '책 추가'에서 넣어 보세요.</p>`;
   $("shelf").innerHTML = html;
   if (f) $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => { const b = books.find((x) => x.id === el.dataset.id); if (b && !match(b)) el.classList.add("dim"); });
   bindShelf(editing);
@@ -2310,22 +2337,58 @@ function recapBook(b, MM) {
 }
 { const base = renderShelf; renderShelf = function () { base(); renderRecap(); }; }
 
+// ───────── 목록: 상태별로 나눠 보기 ─────────
+let listTab = store.get("listTab", "all");
+let listSort = store.get("listSort", "recent");
+function renderList() {
+  const box = $("listView");
+  if (!box || box.classList.contains("hidden")) return;
+  const f = filterText.trim().toLowerCase();
+  const tabs = [["all", "전체"], ["읽는 중", "읽는 중"], ["완독", "다 읽은"], ["읽고 싶은", "읽고 싶은"], ["중단", "중단"]];
+  const cnt = (t) => (t === "all" ? books.length : books.filter((b) => b.status === t).length);
+  let list = books.filter((b) => (listTab === "all" || b.status === listTab) && (!f || (b.title + " " + b.author).toLowerCase().includes(f)));
+  const by = {
+    recent: (a, b) => String(b.end || b.start || b.created || "").localeCompare(String(a.end || a.start || a.created || "")),
+    added: (a, b) => String(b.created || "").localeCompare(String(a.created || "")),
+    title: (a, b) => a.title.localeCompare(b.title, "ko"),
+    rating: (a, b) => (b.rating || 0) - (a.rating || 0),
+  };
+  list.sort(by[listSort] || by.recent);
+  const stars = (r) => (r ? "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "") : "");
+  const dates = (b) => b.status === "완독" && b.end ? `${b.start ? b.start.slice(2).replace(/-/g, ".") + " ~ " : ""}${b.end.slice(2).replace(/-/g, ".")}` : b.status === "읽는 중" && b.start ? `${b.start.slice(2).replace(/-/g, ".")}부터` : b.status === "중단" && b.end ? `${b.end.slice(2).replace(/-/g, ".")} 중단` : "";
+  box.innerHTML = `<div class="month-chips">${tabs.map(([k, n]) => `<button class="${k === listTab ? "on" : ""}" data-lt="${k}">${n} ${cnt(k)}</button>`).join("")}</div>
+    <div class="list-bar"><span>${list.length}권</span><select id="listSort">${[["recent", "최근 읽은 순"], ["added", "추가한 순"], ["title", "제목 순"], ["rating", "별점 순"]].map(([k, n]) => `<option value="${k}" ${k === listSort ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    ${list.length ? `<div class="blist">${list.map((b) => `<button class="brow" data-open="${esc(b.id)}">
+      <span class="bthumb">${b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span style="background:${colorOf(b.title)}"></span>`}</span>
+      <span class="binfo"><b>${esc(b.title)}</b><small>${esc(b.author || "")}${b.publisher ? " · " + esc(b.publisher) : ""}</small>
+        <small class="bmeta"><i class="st-now st-${STATUSES.indexOf(b.status)}">${esc(b.status)}</i>${dates(b) ? `<span>${dates(b)}</span>` : ""}${b.rating ? `<span class="bstar">${stars(b.rating)}</span>` : ""}</small></span>
+    </button>`).join("")}</div>` : `<p class="empty">해당하는 책이 없어요.</p>`}`;
+  box.querySelectorAll("[data-lt]").forEach((el) => (el.onclick = () => { listTab = el.dataset.lt; store.set("listTab", listTab); renderList(); }));
+  $("listSort").onchange = () => { listSort = $("listSort").value; store.set("listSort", listSort); renderList(); };
+  box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
+}
+{ const base2 = renderShelf; renderShelf = function () { base2(); renderList(); }; }
+
 // ───────── 화면 전환 ─────────
 function showTab(which) {
   $("shelfView").classList.toggle("hidden", which !== "shelf");
   $("addView").classList.toggle("hidden", which !== "add");
   $("recapView").classList.toggle("hidden", which !== "recap");
+  $("listView").classList.toggle("hidden", which !== "list");
+  $("tabList").classList.toggle("on", which === "list");
   $("tabShelf").classList.toggle("on", which === "shelf");
   $("tabAdd").classList.toggle("on", which === "add");
   $("tabRecap").classList.toggle("on", which === "recap");
-  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "돌아보기" }[which];
+  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "돌아보기", list: "책 목록" }[which];
   if (which === "recap") renderRecap();
+  if (which === "list") renderList();
   if (which !== "add") stopScan();
   if (which === "add") setTimeout(() => $("searchInput").focus(), 50);
   window.scrollTo(0, 0);
 }
 $("tabShelf").onclick = () => showTab("shelf");
 $("tabAdd").onclick = () => showTab("add");
+$("tabList").onclick = () => showTab("list");
 $("tabRecap").onclick = () => showTab("recap");
 $("settingsBtn").onclick = openSettings;
 $("findBtn").onclick = () => { const box = $("filterBox"); box.classList.toggle("hidden"); if (!box.classList.contains("hidden")) $("filterInput").focus(); else { $("filterInput").value = ""; filterText = ""; renderShelf(); } };
