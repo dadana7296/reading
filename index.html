@@ -292,6 +292,11 @@
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 6; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
   .wall-wrap { position: absolute; z-index: 2; pointer-events: none; }
+  .room2.editing .wall-wrap { pointer-events: auto; touch-action: none; }
+  .room2.editing .wall-deco { filter: drop-shadow(0 0 1.5px rgba(255,255,255,.95)); }
+  .room2.editing .wall-wrap.grab .wall-deco { filter: drop-shadow(0 0 3px rgba(60,120,220,.7)); }
+  .room2.editing .bc-top { pointer-events: none; }
+  .room2.editing .bc-top > * { pointer-events: auto; }
   .bc-window, .bc-wcurtain { position: absolute; z-index: 1; pointer-events: none; }
   .bc-window { z-index: 0; filter: drop-shadow(0 2px 3px rgba(80,60,40,.15)); }
   .bc-window svg, .bc-wcurtain svg { display: block; overflow: visible; }
@@ -348,6 +353,15 @@
   .room2.bc.wp-pink { background: #f5e6e2; }
   .room2.bc.wp-wood { background: repeating-linear-gradient(90deg, #e9d6bb 0 34px, #dfc8a8 34px 35px, #e6d1b4 35px 70px, #dcc4a3 70px 71px); }
   .room2.bc.wp-navy { background: #3c4a5e; }
+  .room2.bc.wp-brick { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect width='64' height='32' fill='%23d9cfc4'/><rect x='1' y='1' width='30' height='14' rx='1' fill='%23b0654c'/><rect x='33' y='1' width='30' height='14' rx='1' fill='%23a35a43'/><rect x='-15' y='17' width='30' height='14' rx='1' fill='%23ba7259'/><rect x='17' y='17' width='30' height='14' rx='1' fill='%23b0654c'/><rect x='49' y='17' width='30' height='14' rx='1' fill='%23ba7259'/></svg>") #c9bdb0; }
+  .room2.bc.wp-gbrick { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect width='64' height='32' fill='%23e2e0dc'/><rect x='1' y='1' width='30' height='14' rx='1' fill='%23a9a7a3'/><rect x='33' y='1' width='30' height='14' rx='1' fill='%239b9995'/><rect x='-15' y='17' width='30' height='14' rx='1' fill='%23b6b4b0'/><rect x='17' y='17' width='30' height='14' rx='1' fill='%23a9a7a3'/><rect x='49' y='17' width='30' height='14' rx='1' fill='%23b6b4b0'/></svg>") #d6d3ce; }
+  .room2.bc.wp-marble { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><rect width='260' height='260' fill='%23f3f1ed'/><g fill='none' stroke='%23c9c3ba' stroke-linecap='round'><path d='M-10 40C40 60 70 30 110 70S190 90 270 60' stroke-width='1.3' opacity='.7'/><path d='M110 70c10 30 40 40 50 80s40 50 30 120' stroke-width='.8' opacity='.55'/><path d='M-10 170c50-10 80 20 120 0s90-30 150 10' stroke-width='1.1' opacity='.6'/><path d='M60 170c-10 30 20 50 10 100' stroke-width='.6' opacity='.5'/><path d='M200 0c-10 40 20 60 0 100' stroke-width='.6' opacity='.45'/></g></svg>") #f3f1ed; }
+  .room2.bc.wp-cement { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='100'><rect width='180' height='100' fill='%23bdbab4'/><g fill='%23a9a6a0' opacity='.5'><circle cx='20' cy='18' r='1.2'/><circle cx='70' cy='44' r='.9'/><circle cx='120' cy='12' r='1.4'/><circle cx='150' cy='70' r='1'/><circle cx='40' cy='80' r='1.3'/><circle cx='95' cy='88' r='.8'/><circle cx='165' cy='30' r='.9'/></g><g fill='%23d3d0ca' opacity='.5'><circle cx='55' cy='25' r='1'/><circle cx='135' cy='50' r='1.2'/><circle cx='12' cy='60' r='.9'/><circle cx='105' cy='65' r='1'/></g><path d='M0 99.5H180M179.5 0V100' stroke='%23a7a49e' stroke-width='1'/><g fill='%239d9a94'><circle cx='30' cy='25' r='2.2'/><circle cx='150' cy='25' r='2.2'/><circle cx='30' cy='75' r='2.2'/><circle cx='150' cy='75' r='2.2'/></g></svg>") #bdbab4; }
+  .room2.bc.wp-tile { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><rect width='26' height='26' fill='%23dcdcd8'/><rect x='0' y='0' width='24.5' height='24.5' rx='1.2' fill='%23f7f7f4'/></svg>") #f7f7f4; }
+  .room2.bc.case-steel { --s1: #2c2e31; --s2: #3d4044; --s3: #3a3d41; --s4: #282a2d; --cp1: #4d5156; --cp2: #33363a;
+    --b1: #46494d; --b2: #404347; --b3: #393c40; --bsh: rgba(0,0,0,.35); --pk1: #5a5e63; --pk2: #43464a; --pk3: #2f3134; --grain: 0; }
+  .room2.bc.case-silver { --s1: #a7abb0; --s2: #c9cdd1; --s3: #c4c8cc; --s4: #9da1a6; --cp1: #e1e4e7; --cp2: #b8bcc0;
+    --b1: #c3c7cb; --b2: #bcc0c4; --b3: #b2b6ba; --bsh: rgba(60,70,80,.28); --pk1: #e6e9ec; --pk2: #c9cdd1; --pk3: #a3a7ac; --grain: 0; }
   .bc-case { background: linear-gradient(90deg, var(--s1), var(--s2) 6%, var(--s3) 94%, var(--s4)); border-radius: 2px;
     box-shadow: 0 18px 24px -14px rgba(110,70,30,.45), 6px 0 18px -6px rgba(110,70,30,.25); }
   .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); border-radius: 2px; background: linear-gradient(180deg, var(--cp1), var(--cp2)); z-index: 3; }
@@ -683,7 +697,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02h";
+const APP_VERSION = "2026-12-02i";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1163,8 +1177,8 @@ PIC.tree = (() => {
 })();
 // 벽 장식 (줄전구 · 삼각 가랜드)
 let roomLook = Object.assign({ wall: "base", case: "oak" }, store.get("roomLook", {}));
-const WALLS = [["base", "기본"], ["cream", "크림"], ["stripe", "줄무늬"], ["check", "체크"], ["dot", "땡땡이"], ["wood", "나무"], ["sage", "세이지"], ["sky", "하늘"], ["pink", "핑크"], ["navy", "네이비"]];
-const CASES = [["oak", "오크"], ["birch", "자작"], ["walnut", "월넛"], ["white", "화이트"], ["sage", "세이지"], ["pink", "핑크"]];
+const WALLS = [["base", "기본"], ["cream", "크림"], ["stripe", "줄무늬"], ["check", "체크"], ["dot", "땡땡이"], ["wood", "나무"], ["sage", "세이지"], ["sky", "하늘"], ["pink", "핑크"], ["navy", "네이비"], ["brick", "벽돌(갈색)"], ["gbrick", "벽돌(회색)"], ["marble", "대리석"], ["cement", "시멘트"], ["tile", "타일"]];
+const CASES = [["oak", "오크"], ["birch", "자작"], ["walnut", "월넛"], ["white", "화이트"], ["sage", "세이지"], ["pink", "핑크"], ["steel", "철제 블랙"], ["silver", "철제 실버"]];
 let wallDeco = Object.assign({ lights: "none", garland: "none", gShape: "tri", curtain: "none", curtainRow: 0, lightsY: 0, garlandY: 0, window: "none", blind: "none" }, store.get("wallDeco", {}));
 const LIGHT_SETS = { white: ["#fffaf0"], warm: ["#ffd27a"], xmas: ["#e74c3c", "#2ecc71", "#f5c542", "#4a90e2"] };
 const GARLAND_SETS = { wb: ["#f7f2ea", "#a7774f"], xmas: ["#c0392b", "#2e7d4f"], pastel: ["#f4c6cf", "#cfe8dc", "#fbe8b6", "#d7d3ef"], warm: ["#c96f4a", "#e0b24c", "#9bb08a", "#f2e6d4"], blue: ["#5b7db1", "#f4efe6", "#a9c3df"], pink: ["#e9a3b3", "#f8d9df", "#f3c1cc"], mono: ["#3d3a36", "#efe9df"], rainbow: ["#e57373", "#f2a65a", "#f3d36b", "#8cc084", "#6fa8dc", "#a58bd0"], mint: ["#9fd3c7", "#f7f3ea", "#e7c9a9"] };
@@ -1217,14 +1231,17 @@ function wallCurtainSvg(style, w, h, gap) {
     ${drape(0, 1)}${drape(w - pw, -1)}
     <rect x="-2" y="1.5" width="${w + 4}" height="3.4" rx="1.7" fill="#8f6a44"/><circle cx="0" cy="3.2" r="3" fill="#7a5735"/><circle cx="${w}" cy="3.2" r="3" fill="#7a5735"/></svg>`;
 }
+let wallGeom = null;
 function wallSvg(W, H, B = H) {
-  const out = [];
+  const out = []; wallGeom = { B, H };
   // 양 끝에서 한 번에 완만하게 늘어지는 곡선
   const swag = (y0, sag, n) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t * W, y0 + Math.sin(t * Math.PI) * sag]); } return pts; };
   const pathOf = (pts) => "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L");
   if (wallDeco.garland !== "none") {
     const both = wallDeco.lights !== "none";
-    const cols = GARLAND_SETS[wallDeco.garland] || GARLAND_SETS.wb, pts = swag((both ? B * 0.34 : B * 0.12) + (wallDeco.garlandY || 0), both ? B * 0.3 : B * 0.42, 60);
+    const gy = both ? B * 0.34 : B * 0.12, gs = both ? B * 0.3 : B * 0.42;
+    wallGeom.garland = { base: gy, sag: gs, hang: 14 };
+    const cols = GARLAND_SETS[wallDeco.garland] || GARLAND_SETS.wb, pts = swag(gy + (wallDeco.garlandY || 0), gs, 60);
     out.push(`<path d="${pathOf(pts)}" stroke="#8a7a68" stroke-width="1.2" fill="none"/>`);
     const n = Math.max(8, Math.round(W / 26));
     for (let i = 0; i < n; i++) {
@@ -1233,7 +1250,9 @@ function wallSvg(W, H, B = H) {
     }
   }
   if (wallDeco.lights !== "none") {
-    const cols = LIGHT_SETS[wallDeco.lights] || LIGHT_SETS.warm, pts = swag(B * 0.06 + (wallDeco.lightsY || 0), wallDeco.garland !== "none" ? B * 0.22 : B * 0.5, 80);
+    const ly = B * 0.06, ls = wallDeco.garland !== "none" ? B * 0.22 : B * 0.5;
+    wallGeom.lights = { base: ly, sag: ls, hang: 6 };
+    const cols = LIGHT_SETS[wallDeco.lights] || LIGHT_SETS.warm, pts = swag(ly + (wallDeco.lightsY || 0), ls, 80);
     out.push(`<path d="${pathOf(pts)}" stroke="#4d4a42" stroke-width="1" fill="none" opacity=".75"/>`);
     const n = Math.max(10, Math.round(W / 20));
     for (let i = 0; i < n; i++) {
@@ -1466,7 +1485,7 @@ function renderShelf() {
   const editing = editMode && !f;
   const counts = Object.fromEntries(TABS.map(([z]) => [z, zone[z].length]));
   let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요.</p>`;
+  if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요. 줄전구와 가랜드는 위아래로 끌어서 옮겨요.</p>`;
   html += `<div class="room2 bc wp-${roomLook.wall} case-${roomLook.case} ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
     ${wallDeco.window !== "none" ? `<div class="bc-window" style="left:${winX}px;top:0;width:${winW}px;height:${winH}px">${windowSvg(winW, winH, wallDeco.window, wallDeco.blind)}</div>` : ""}
     ${wallCur ? (() => { const cw = wallDeco.window !== "none" ? winW + 40 : caseW + 12, cx = wallDeco.window !== "none" ? winX - 20 : caseX - 6, gap = wallDeco.window !== "none" ? winW * 0.6 : caseW * 0.62; return `<div class="bc-wcurtain" style="left:${cx}px;top:0;width:${cw}px;height:${top}px">${wallCurtainSvg(wallDeco.curtain, cw, top, gap)}</div>`; })() : ""}
@@ -1506,6 +1525,26 @@ function bindShelf(editing) {
     lookTab = "cal"; store.set("lookTab", lookTab); calMonth = today().slice(0, 7); calSel = today();
     showTab("recap");
   }));
+  // 옮기기 중: 줄전구·가랜드를 위아래로 끌어서 옮겨요
+  const wrap = editing && $("shelf").querySelector(".wall-wrap");
+  if (wrap && wallGeom) wrap.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = Math.min(1, Math.max(0, x / r.width));
+    let best = null, bd = 26;
+    for (const k of ["lights", "garland"]) {
+      const g = wallGeom[k]; if (!g) continue;
+      const cy = g.base + (wallDeco[k + "Y"] || 0) + Math.sin(t * Math.PI) * g.sag + g.hang / 2, d = Math.abs(y - cy);
+      if (d < bd) { bd = d; best = k; }
+    }
+    if (!best) return;
+    e.preventDefault();
+    const key = best + "Y", g = wallGeom[best], start = wallDeco[key] || 0, sy = e.clientY, B = wallGeom.B, H = wallGeom.H;
+    const lo = -g.base, hi = Math.max(0, H - g.base - g.sag - g.hang - 4);
+    wrap.classList.add("grab");
+    const mv = (ev) => { wallDeco[key] = Math.round(Math.max(lo, Math.min(hi, start + ev.clientY - sy))); wrap.innerHTML = wallSvg(r.width, H, B); };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); wrap.classList.remove("grab"); store.set("wallDeco", wallDeco); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  });
   if ($("lampBtn")) $("lampBtn").onclick = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
   $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => {
     el.onclick = () => { if (!ignoreClick && !editing) openDetail(el.dataset.id); };
@@ -1565,10 +1604,8 @@ function openProps() {
     <div class="wall-opt"><span>책장</span>${CASES.map(([k, n]) => `<button class="chip ${roomLook.case === k ? "on" : ""}" data-lc="${k}">${n}</button>`).join("")}</div>
     <h3 class="q-h" style="margin-top:18px">벽 장식 · 커튼</h3>
     <div class="wall-opt"><span>줄전구</span>${[["none", "없음"], ["white", "흰색"], ["warm", "노란색"], ["xmas", "크리스마스"]].map(([k, n]) => `<button class="chip ${wallDeco.lights === k ? "on" : ""}" data-wl="${k}">${n}</button>`).join("")}</div>
-    ${wallDeco.lights !== "none" ? `<div class="wall-opt"><span>줄전구 높이</span><span class="ud"><button class="chip" data-mv="lightsY" data-d="-1" aria-label="위로">▲</button><button class="chip" data-mv="lightsY" data-d="1" aria-label="아래로">▼</button></span></div>` : ""}
     <div class="wall-opt"><span>가랜드</span>${[["none", "없음"], ["wb", "흰+갈색"], ["xmas", "크리스마스"], ["pastel", "파스텔"], ["warm", "웜톤"], ["blue", "블루"], ["pink", "핑크"], ["mint", "민트"], ["mono", "흑백"], ["rainbow", "무지개"]].map(([k, n]) => `<button class="chip ${wallDeco.garland === k ? "on" : ""}" data-wg="${k}">${n}</button>`).join("")}</div>
-    ${wallDeco.garland !== "none" ? `<div class="wall-opt"><span>가랜드 모양</span>${G_SHAPES.map(([k, n]) => `<button class="chip ${wallDeco.gShape === k ? "on" : ""}" data-gs="${k}">${n}</button>`).join("")}</div>
-    <div class="wall-opt"><span>가랜드 높이</span><span class="ud"><button class="chip" data-mv="garlandY" data-d="-1" aria-label="위로">▲</button><button class="chip" data-mv="garlandY" data-d="1" aria-label="아래로">▼</button></span></div>` : ""}
+    ${wallDeco.garland !== "none" ? `<div class="wall-opt"><span>가랜드 모양</span>${G_SHAPES.map(([k, n]) => `<button class="chip ${wallDeco.gShape === k ? "on" : ""}" data-gs="${k}">${n}</button>`).join("")}</div>` : ""}
     <div class="wall-opt"><span>창문</span>${[["none", "없음"], ["day", "낮"], ["night", "밤"]].map(([k, n]) => `<button class="chip ${wallDeco.window === k ? "on" : ""}" data-ww="${k}">${n}</button>`).join("")}</div>
     ${wallDeco.window !== "none" ? `<div class="wall-opt"><span>블라인드</span>${[["none", "걷기"], ["half", "반"], ["full", "다 내리기"]].map(([k, n]) => `<button class="chip ${wallDeco.blind === k ? "on" : ""}" data-wb="${k}">${n}</button>`).join("")}</div>` : ""}
     <div class="wall-opt"><span>커튼</span>${[["none", "없음"], ["cream", "크림"], ["sage", "세이지"], ["stripe", "세로줄"]].map(([k, n]) => `<button class="chip ${wallDeco.curtain === k ? "on" : ""}" data-wc="${k}">${n}</button>`).join("")}</div>
