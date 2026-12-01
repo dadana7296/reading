@@ -655,7 +655,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02d";
+const APP_VERSION = "2026-12-02e";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1048,7 +1048,7 @@ let shelfCounts = store.get("shelfCounts", {});
 let customProps = store.get("customProps", []);
 const allProps = () => [...TOP_PROPS, ...customProps.map((c) => ["u:" + c.id, c.name])];
 const customOf = (k) => (k.startsWith("u:") ? customProps.find((c) => c.id === k.slice(2)) : null);
-const TOP_PROPS = [["curtain", "커튼(크림)"], ["curtain2", "커튼(체크)"], ["tree", "크리스마스 트리"], ["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+const TOP_PROPS = [["curtain", "커튼(크림)"], ["curtain3", "커튼(세이지)"], ["curtain2", "커튼(세로줄)"], ["tree", "크리스마스 트리"], ["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
 let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
 if (!store.get("standAdded", false)) { if (!topProps.includes("stand")) topProps.splice(Math.min(2, topProps.length), 0, "stand"); store.set("topProps", topProps); store.set("standAdded", true); }
 // 갈색 토이푸들 아크릴 스탠드 (직접 그린 그림)
@@ -1085,19 +1085,21 @@ PIC.poodle = (() => {
   </svg>`;
 })();
 // 칸 커튼: 칸 높이만큼, 폭은 칸 절반쯤 (봉에 걸린 양쪽 커튼)
-PIC.curtain = (check) => {
-  const fill = check ? "url(#gingham)" : "#f3ebdd", fold = check ? "rgba(120,20,20,.18)" : "rgba(140,110,70,.16)";
+PIC.curtain = (style) => {
+  // 반 칸 높이 카페 커튼: 단색(크림·세이지) 또는 세로 줄무늬
+  const fill = style === "stripe" ? "url(#cstripe)" : style === "sage" ? "#c7d3bf" : "#f3ebdd";
+  const fold = style === "sage" ? "rgba(60,80,50,.18)" : "rgba(140,110,70,.16)";
   const panel = (x0, w, dir) => {
-    const folds = [0.2, 0.42, 0.64, 0.84].map((t) => `<path d="M${x0 + w * t} 8 q${dir * 2} 46 ${dir * (t * 6)} 86" stroke="${fold}" stroke-width="3" fill="none"/>`).join("");
-    const hem = Array.from({ length: 6 }, (_, i) => `${x0 + (w / 6) * (i + 1)} ${96 + (i % 2 ? 0 : 2)}`).join(" L");
-    return `<path d="M${x0} 8h${w}v84 L${hem} L${x0} 94z" fill="${fill}"/>${folds}`;
+    const folds = [0.18, 0.38, 0.58, 0.78].map((t) => `<path d="M${x0 + w * t} 8 q${dir * 1.5} 20 ${dir * (t * 4)} 40" stroke="${fold}" stroke-width="3" fill="none"/>`).join("");
+    const hem = Array.from({ length: 6 }, (_, i) => `${x0 + (w / 6) * (i + 1)} ${49 + (i % 2 ? 0 : 1.6)}`).join(" L");
+    return `<path d="M${x0} 8h${w}v40 L${hem} L${x0} 49z" fill="${fill}"/>${folds}`;
   };
-  return `<svg viewBox="0 0 118 100">
-    <defs><pattern id="gingham" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fbf4ee"/><rect width="4" height="8" fill="#d9675a" opacity=".55"/><rect width="8" height="4" fill="#d9675a" opacity=".55"/></pattern></defs>
+  return `<svg viewBox="0 0 118 52">
+    <defs><pattern id="cstripe" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f7f1e7"/><rect width="4" height="10" fill="#c9a98a" opacity=".7"/></pattern></defs>
     ${panel(4, 54, 1)}${panel(60, 54, -1)}
-    <path d="M56 8v86" stroke="rgba(0,0,0,.08)" stroke-width="2"/>
-    ${[8, 20, 32, 44, 56, 62, 74, 86, 98, 110].map((x) => `<circle cx="${x}" cy="6" r="2.6" fill="none" stroke="#9b7a55" stroke-width="1.4"/>`).join("")}
-    <rect x="0" y="3" width="118" height="3.4" rx="1.7" fill="#8f6a44"/><circle cx="2" cy="4.7" r="2.8" fill="#7a5735"/><circle cx="116" cy="4.7" r="2.8" fill="#7a5735"/>
+    <path d="M56 8v41" stroke="rgba(0,0,0,.07)" stroke-width="2"/>
+    ${[8, 20, 32, 44, 56, 62, 74, 86, 98, 110].map((x) => `<circle cx="${x}" cy="6" r="2.4" fill="none" stroke="#9b7a55" stroke-width="1.3"/>`).join("")}
+    <rect x="0" y="3" width="118" height="3.2" rx="1.6" fill="#8f6a44"/><circle cx="2" cy="4.6" r="2.6" fill="#7a5735"/><circle cx="116" cy="4.6" r="2.6" fill="#7a5735"/>
   </svg>`;
 };
 // 크리스마스 트리
@@ -1116,7 +1118,7 @@ PIC.tree = (() => {
 // 벽 장식 (줄전구 · 삼각 가랜드)
 let wallDeco = store.get("wallDeco", { lights: "none", garland: "none" });
 const LIGHT_SETS = { white: ["#fffaf0"], warm: ["#ffd27a"], xmas: ["#e74c3c", "#2ecc71", "#f5c542", "#4a90e2"] };
-const GARLAND_SETS = { wb: ["#f7f2ea", "#a7774f"], xmas: ["#c0392b", "#f7f2ea", "#2e7d4f"], pastel: ["#f4c6cf", "#cfe8dc", "#fbe8b6", "#d7d3ef"], warm: ["#c96f4a", "#e0b24c", "#9bb08a", "#f2e6d4"], blue: ["#5b7db1", "#f4efe6", "#a9c3df"] };
+const GARLAND_SETS = { wb: ["#f7f2ea", "#a7774f"], xmas: ["#c0392b", "#2e7d4f"], pastel: ["#f4c6cf", "#cfe8dc", "#fbe8b6", "#d7d3ef"], warm: ["#c96f4a", "#e0b24c", "#9bb08a", "#f2e6d4"], blue: ["#5b7db1", "#f4efe6", "#a9c3df"] };
 function wallSvg(W, H) {
   const out = [];
   // 양 끝에서 한 번에 완만하게 늘어지는 곡선
@@ -1281,7 +1283,7 @@ function renderShelf() {
   const topH = Math.round(rowH * 1.0);
   const PROP_SVG = (k) => customOf(k) ? (() => { const c = customOf(k); return [c.transparent ? `<img class="cp-img" src="${c.data}" alt="">` : `<span class="cp-acryl"><img class="cp-img" src="${c.data}" alt=""></span>`, c.aspect * (c.transparent ? 0.9 : 0.86), 0.9, true]; })() : ({
     stand: [PIC.stand(books.find((x) => x.status === "읽는 중") ? colorOf(books.filter((x) => x.status === "읽는 중").sort((a, b) => String(b.start || "").localeCompare(String(a.start || "")))[0].title) : "#b9734f"), 0.95, 0.76],
-    poodle: [PIC.poodle, 0.6, 0.85], tree: [PIC.tree, 0.8, 1.25], curtain: [PIC.curtain(false), 1.4, 1.2], curtain2: [PIC.curtain(true), 1.4, 1.2],
+    poodle: [PIC.poodle, 0.6, 0.85], tree: [PIC.tree, 0.8, 1.25], curtain: [PIC.curtain("cream"), 1.4, 0.6], curtain2: [PIC.curtain("stripe"), 1.4, 0.6], curtain3: [PIC.curtain("sage"), 1.4, 0.6],
     calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.trail, 0.62, 0.385], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
     house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
   })[k];
