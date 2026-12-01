@@ -282,7 +282,72 @@
   .room2.editing .pic.prop { touch-action: none; cursor: grab; animation: wiggle 1.1s ease-in-out infinite; }
   .room2 .pic.prop.dragging { opacity: .25; }
   .srow.free { display: block; padding: 0 !important; }
+  /* 원목 책장 하나 */
+  .room2.bc { background: transparent; overflow: visible; border-radius: 0; }
+  .room2.bc::before, .room2.bc::after { display: none; }
+  .bc-tabs { display: flex; gap: 4px; background: #f1ede6; border-radius: 12px; padding: 4px; margin: 0 0 10px; }
+  .bc-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+  .bc-tabs button span { font-weight: 500; font-size: 11px; opacity: .7; }
+  .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
+  .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
+  .bc-top .pic svg { width: 100%; height: 100%; display: block; }
+  .bc-case { background: linear-gradient(90deg, #7b5034, #8f5f3e 6%, #8a5a3a 94%, #6f472e); border-radius: 3px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 10px 18px -8px rgba(60,35,15,.45); }
+  .bc-case::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--cap); background: linear-gradient(#a3714c, #855636); border-radius: 3px 3px 0 0; }
+  .bc-back { position: absolute; background: linear-gradient(180deg, #2f2119 0%, #3d2b20 55%, #33251c 100%);
+    box-shadow: inset 6px 0 10px -4px rgba(0,0,0,.6), inset -6px 0 10px -4px rgba(0,0,0,.6); }
+  .bc-case .shelves { position: absolute; }
+  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(#a06e48, #7d5032); box-shadow: 0 3px 4px -1px rgba(0,0,0,.45); z-index: 1; }
+  .bc-shadow { position: absolute; height: 14px; background: radial-gradient(ellipse at center, rgba(70,45,25,.28), transparent 70%); }
+  .room2.bc .srow { position: absolute; left: 0; right: 0; }
   #recapView { padding: 4px 4px 120px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
+  .cal-head h2 { margin: 0; font-size: 18px; }
+  .cal-head .chip { font-size: 18px; padding: 4px 14px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-w { text-align: center; font-size: 12px; color: var(--sub); padding: 2px 0 4px; }
+  .cal-w.sun { color: #c0392b; }
+  .cal-cell { position: relative; aspect-ratio: 0.72; border: 0; border-radius: 8px; background: #f6f3ee; padding: 0; overflow: hidden; font: inherit; }
+  .cal-cell.empty { background: none; }
+  .cal-cell.has { background: #fbefb7; }
+  .cal-cell.today { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cal-cell.sel { box-shadow: inset 0 0 0 2px #e0a800; }
+  .cal-d { position: absolute; left: 5px; top: 3px; font-size: 11px; color: var(--sub); z-index: 1; }
+  .cal-cover { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 7%; border-radius: 2px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .cal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 8px; line-height: 1.1; padding: 2px; text-align: center; overflow: hidden; }
+  .cal-n { position: absolute; right: 3px; bottom: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 10px; line-height: 16px; text-align: center; z-index: 2; }
+  .cal-done { position: absolute; right: 4px; top: 2px; font-size: 11px; color: #2e9e5b; font-weight: 700; z-index: 2; }
+  .cal-legend { color: var(--sub); font-size: 12px; margin: 10px 2px; }
+  .cal-detail { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
+  .cal-detail h3 { margin: 0 0 6px; font-size: 15px; }
+  .cal-row { display: flex; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 6px 0; text-align: left; font: inherit; color: var(--ink); border-top: 1px dashed var(--line); }
+  .cal-row:first-of-type { border-top: 0; }
+  .cal-row b { display: block; font-size: 14px; }
+  .cal-row small { color: var(--sub); font-size: 12px; }
+  .cal-mini { width: 30px; height: 42px; flex: none; border-radius: 2px; overflow: hidden; background: #e8e2d8; }
+  .cal-mini img { width: 100%; height: 100%; object-fit: cover; }
+  .ht-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin: 8px 2px 14px; }
+  .ht-cap { margin: 0; color: var(--sub); font-size: 13px; }
+  .ht-big { margin: 2px 0; font-size: 46px; font-weight: 800; letter-spacing: -1px; line-height: 1.05; }
+  .ht-big small { font-size: 20px; font-weight: 700; margin-left: 3px; }
+  .ht-sub { margin: 0; color: var(--sub); font-size: 13px; }
+  .ht-top .seg { width: 170px; margin: 0; flex: none; }
+  .ht-top .seg button { white-space: nowrap; }
+  .ht-chart { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .ht-tick { position: absolute; left: 0; right: 0; border-top: 1px dashed #ece7df; }
+  .ht-tick span { position: absolute; left: 8px; top: -8px; font-size: 10px; color: #a9a196; background: #fff; padding: 0 3px; }
+  .ht-floor { position: absolute; left: 0; right: 0; bottom: 23px; border-top: 2px solid #2b2522; }
+  .ht-desk { position: absolute; left: 14%; width: 30%; }
+  .ht-desk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: #ddd8cf; border-radius: 2px; }
+  .ht-desk i { position: absolute; right: 12%; top: 9px; bottom: 0; width: 8px; background: #e6e1d9; }
+  .ht-desk::after { content: ""; position: absolute; left: 12%; top: 9px; bottom: 0; width: 8px; background: #e6e1d9; }
+  .ht-desklabel { position: absolute; left: 14%; bottom: 4px; font-size: 10px; color: var(--sub); }
+  .ht-stack { position: absolute; left: 66%; width: 0; top: 0; }
+  .ht-book { position: absolute; left: 0; border-radius: 1px; box-shadow: inset 0 -1px 0 rgba(0,0,0,.18); }
+  .ht-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #f2c500; }
+  .ht-line span { position: absolute; left: 8px; top: -11px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
   .recap-year { font-family: "Gowun Batang", serif; font-size: 22px; margin: 18px 4px 6px; }
   .recap-year span { font-family: inherit; font-size: 14px; color: var(--sub); font-weight: 500; margin-left: 6px; }
   .recap-month { background: #fbf8f2; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; margin: 10px 0 14px; }
@@ -468,7 +533,7 @@
 
 <nav class="tabs">
   <button id="tabShelf" class="on">책장</button>
-  <button id="tabRecap">결산</button>
+  <button id="tabRecap">돌아보기</button>
   <button id="tabAdd">책 추가</button>
 </nav>
 
@@ -478,7 +543,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01a";
+const APP_VERSION = "2026-12-01b";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -603,10 +668,11 @@ function bookDims(b, MM) {
 
 // ───────── 책장 + 책상 ─────────
 // 위 칸들: 다 읽은 책 / 책상 바로 위 칸: 읽고 싶은 책 / 책상 위: 읽고 있는 책
-const ZONE_STATUS = { done: "완독", wish: "읽고 싶은", desk: "읽는 중" };
+const ZONE_STATUS = { done: "완독", wish: "읽고 싶은", desk: "읽는 중", stop: "중단" };
 function zoneOf(b) {
   if (b.status === "읽는 중") return "desk";
-  if (b.status === "완독" || b.status === "중단") return "done";
+  if (b.status === "중단") return "stop";
+  if (b.status === "완독") return "done";
   return "wish";
 }
 
@@ -775,7 +841,7 @@ let furn = store.get("furn", {});
 let propPos = store.get("propPos", null);
 let shelfCount = store.get("shelfCount", 3);
 // 책장 위 물건의 가로 위치 (칸 너비 대비 비율, 왼쪽 끝 기준) — 없으면 앞 물건에 붙여 놓음
-let xPos = store.get("xPos", null);
+let xPos = store.get("xPos", null) || {};
 let shelfGeom = { usable: 1 };
 function initPropX(SP, usable, capOf) {
   if (xPos) return;
@@ -830,6 +896,19 @@ function migrateLayout(zone, MM, rowH, capOf, SP) {
   if (changed) store.set("localOrder", localOrder);
 }
 const shown = (k) => !propsOff.has(k);
+// 테라코타 화분 (하트 잎)
+PIC.tplant = `<svg viewBox="0 0 100 100">
+  ${[[30,30,-35],[44,18,-10],[60,20,20],[72,34,45],[22,46,-60],[50,34,0],[38,44,-25],[64,46,35],[78,52,60],[18,60,-75]].map(([x,y,r],i)=>`<path d="M${x} ${y+9}c-9-5-11-13-6-16 3-2 6 0 6 3 0-3 3-5 6-3 5 3 3 11-6 16z" fill="${i%3?"#6f9e4f":"#86b562"}" transform="rotate(${r} ${x} ${y})"/>`).join("")}
+  <path d="M50 62 C46 50 40 40 30 32M50 62 C52 48 56 36 62 24M50 62 C58 52 66 46 74 38M50 62 C42 56 30 52 22 50" stroke="#5b8a42" stroke-width="1.6" fill="none"/>
+  <path d="M26 62h48l-5 34H31z" fill="#d98f6a"/><path d="M24 58h52v8H24z" fill="#e39f7b"/><path d="M31 96h38" stroke="#b9714f" stroke-width="2"/>
+  <path d="M30 70h40" stroke="#c97f5c" stroke-width="1.2" opacity=".6"/></svg>`;
+// 흰 고양이 도자기 인형
+PIC.wcat = `<svg viewBox="0 0 60 90">
+  <path d="M30 88c-14 0-20-6-20-16 0-12 4-22 8-30 2-4 2-10 1-16l-2-12 8 7c3-1 7-1 10 0l8-7-2 12c-1 6-1 12 1 16 4 8 8 18 8 30 0 10-6 16-20 16z" fill="#f4f2ee"/>
+  <path d="M42 46c6 8 9 22 6 32-2 6-8 9-14 10 8-4 12-12 11-22 0-8-2-14-3-20z" fill="#dedad3"/>
+  <path d="M10 76c-6 2-8 8-4 12 3 2 7 0 6-3" stroke="#e8e5df" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M21 30c2 1 4 1 5 0M34 30c2 1 4 1 5 0" stroke="#bdb8b0" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M30 34l-2 2h4z" fill="#d9b8b0"/></svg>`;
 PIC.bigbasket = (n) => {
   // 넣어 둔 소품이 많을수록 바구니 위로 조금씩 보임
   const peek = [
@@ -847,154 +926,117 @@ PIC.bigbasket = (n) => {
   </svg>`;
 };
 
+// ───────── 책장 (상태별 탭, 원목 책장 하나) ─────────
+const TABS = [["done", "다 읽은"], ["desk", "읽는 중"], ["wish", "읽고 싶은"], ["stop", "중단"]];
+let shelfTab = store.get("shelfTab", "done");
+let shelfCounts = store.get("shelfCounts", {});
+// 책장 위 소품 (고른 순서대로 왼쪽→오른쪽)
+const TOP_PROPS = [["tplant", "화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+let topProps = store.get("topProps", ["tplant", "wcat"]);
+// 예전 배치(방 장면) 순서 번호를 칸 번호 방식으로 한 번 정리
+if (!store.get("layoutV3", false)) {
+  try { const lo = store.get("localOrder", {}); for (const k of Object.keys(lo)) if (!(lo[k] >= 0 && lo[k] < 100000)) delete lo[k]; store.set("localOrder", lo); } catch {}
+  store.set("layoutV3", true); store.set("needRenumber", true);
+}
+
 function renderShelf() {
   const f = filterText.trim().toLowerCase();
   const match = (b) => !f || (b.title + " " + b.author).toLowerCase().includes(f);
   const sorted = books.slice().sort(byShelfOrder);
-  const zone = { done: [], wish: [], desk: [] };
+  const zone = { done: [], wish: [], desk: [], stop: [] };
   for (const b of sorted) zone[zoneOf(b)].push(b);
+  if (!zone[shelfTab]) shelfTab = "done";
+  // 처음 한 번: 탭마다 순서 번호를 0칸부터 다시 매김 (배치는 그대로, 칸 번호 체계로)
+  if (store.get("needRenumber", false)) {
+    for (const z of Object.keys(zone)) zone[z].forEach((bk, i) => (localOrder[bk.id] = (i + 1) * 10 >= 1000 ? 990 + i * 0.01 : (i + 1) * 10));
+    store.set("localOrder", localOrder); store.set("needRenumber", false);
+  }
 
-  // ── 크기 (갤탭은 그림 구도 그대로, 폰은 책장을 넓게)
   const W = Math.min(900, Math.max(320, ($("shelf").clientWidth || innerWidth)));
-  const wide = W >= 640, k = W / 390;
-  const caseX = Math.round(W * (wide ? 0.135 : 0.05)), caseW = Math.round(W * (wide ? 0.655 : 0.9));
-  const side = Math.max(6, Math.round(caseW * 0.022)), plank = Math.max(5, Math.round(6 * k));
-  const innerW = caseW - side * 2;
-  // 칸 높이는 그대로 두고, 보통 책(210mm)이 칸의 약 86%를 채우도록 책 크기를 키움
-  const rowH = Math.round(235 * (wide ? 0.34 * (W / 800) : 0.27 * k)) + Math.round(14 * k);
-  const pad = Math.round(4 * k);
-  const MM = ((rowH + pad) * 0.88) / 210;
-  const usable = innerW - Math.round(innerW * 0.05);
-  const sz = (r) => Math.round(rowH * r);
+  const caseW = Math.round(Math.min(W * 0.92, 620)), caseX = Math.round((W - caseW) / 2);
+  const side = Math.max(8, Math.round(caseW * 0.035)), plank = Math.max(7, Math.round(caseW * 0.022));
+  const innerW = caseW - side * 2, padL = Math.round(innerW * 0.02), usable = innerW - padL * 2;
+  const MM = Math.min(0.75, usable / 600);          // 보통 두께 책 25~30권이 한 칸
+  const rowH = Math.round(240 * MM) + 8;
+  shelfGeom = { usable };
 
-  // 소품 크기
-  const houseW = sz(0.36), frameW = sz(0.62), catW = sz(0.3), lampW = sz(0.55), diffW = sz(0.2), plantW = sz(0.6), basketW = sz(0.72), leafW = sz(0.48);
-  const pic = (html, w, h, cls = "", attrs = "") => `<span class="pic ${cls}" style="width:${w}px;height:${h}px" ${attrs}>${html}</span>`;
-  const SHELF_PROPS = {
-    house: [houseW, () => pic(PIC.house, houseW, Math.round(houseW * 50 / 44), "prop", 'data-prop="house"')],
-    landscape: [frameW, () => pic(PIC.landscape, frameW, Math.round(frameW * 70 / 90), "prop", 'data-prop="landscape"')],
-    cat: [catW, () => pic(PIC.cat, catW, Math.round(catW * 56 / 40), "prop", 'data-prop="cat"')],
-    lamp: [lampW, () => pic(PIC.tablelamp(lampOn), lampW, Math.round(lampW * 70 / 60), "prop lampbtn", 'data-prop="lamp" id="lampBtn" role="button" aria-label="조명 켜고 끄기"')],
-    diffuser: [diffW, () => pic(PIC.diffuser2, diffW, Math.round(diffW * 64 / 30), "prop", 'data-prop="diffuser"')],
-    plant: [plantW, () => pic(PIC.potplant, plantW, plantW, "prop", 'data-prop="plant"')],
-    basket: [basketW, () => pic(PIC.basket, basketW, Math.round(basketW * 40 / 80), "prop", 'data-prop="basket"')],
-    leaf: [leafW, () => pic(PIC.leafframe, leafW, Math.round(leafW * 76 / 60), "prop", 'data-prop="leaf"')],
-  };
-  const hangGap = shown("hang") ? Math.round(usable * 0.13) : 0;
-  const capOf = (i) => usable - (i === 0 ? hangGap : 0);
-  migrateLayout(zone, MM, rowH, capOf, SHELF_PROPS);
-
-  // 책과 소품을 순서 번호대로 한 줄로 세우고, 칸(천의 자리)에 맞춰 채워요
-  const seq = (zoneName, list) => {
-    const its = toItems(list, MM, rowH).map((it) => ({ ...it, ord: orderOf(it.b || it.books[0]) }));
-    for (const [name, [w, html]] of Object.entries(SHELF_PROPS)) {
-      const pp = propPos[name];
-      if (pp && pp.zone === zoneName && shown(name)) its.push({ type: "prop", name, w, html, ord: pp.order });
-    }
-    return its.sort((p, q) => (p.ord ?? Infinity) - (q.ord ?? Infinity));
-  };
-  const gapBetween = (p, q) => (p.type === "spine" && q.type === "spine" ? 1 : p.type === "prop" || q.type === "prop" ? 14 : 8);
-  // 가로 위치: 놓은 자리(xPos, 칸 너비 대비 비율)를 지키되 앞 물건과 겹치면 오른쪽으로 밀어요
-  const keyOfItem = (it) => (it.type === "prop" ? "p:" + it.name : (it.b || it.books[0]).id);
-  initPropX(SHELF_PROPS, usable, capOf);
-  const wantX = (it) => { const f = xPos[keyOfItem(it)]; return f == null ? null : Math.round(f * usable); };
+  // 탭의 책들을 순서 번호(천의 자리 = 칸)와 놓은 가로 위치대로 칸에 채워요
+  const list = zone[shelfTab];
+  const its = toItems(list, MM, rowH).map((it) => ({ ...it, ord: orderOf(it.b || it.books[0]) })).sort((p, q) => (p.ord ?? Infinity) - (q.ord ?? Infinity));
+  const gap = (p, q) => (p.type === "spine" && q.type === "spine" ? 1 : 6);
+  const wantX = (it) => { const v = xPos[(it.b || it.books[0]).id]; return v == null ? null : Math.round(v * usable); };
   const shelves = [[]]; let used = 0;
-  for (const it of seq("done", zone.done)) {
+  for (const it of its) {
     const want = it.ord == null ? shelves.length - 1 : Math.max(0, Math.floor(it.ord / 1000));
     while (shelves.length - 1 < want) { shelves.push([]); used = 0; }
     let cur = shelves.at(-1);
-    const cap = capOf(shelves.length - 1);
-    const minL = cur.length ? used + gapBetween(cur.at(-1), it) : 0;
+    const minL = cur.length ? used + gap(cur.at(-1), it) : 0;
     let L = Math.max(minL, wantX(it) ?? 0);
-    if (L + it.w > cap && minL + it.w <= cap) L = cap - it.w; // 끝에 살짝 넘치면 안쪽으로
-    if (cur.length && L + it.w > cap) {
-      shelves.push([]); cur = shelves.at(-1); used = 0;
-      const wx = wantX(it); L = wx != null && wx + it.w <= capOf(shelves.length - 1) ? wx : 0;
-    }
+    if (L + it.w > usable && minL + it.w <= usable) L = usable - it.w;
+    if (cur.length && L + it.w > usable) { shelves.push([]); cur = shelves.at(-1); used = 0; const wx = wantX(it); L = wx != null && wx + it.w <= usable ? wx : 0; }
     it.l = L; used = L + it.w; cur.push(it);
   }
-  // 칸 수: 직접 늘린 만큼은 비어 있어도 유지
-  while (shelves.length < Math.max(3, shelfCount)) shelves.push([]);
-  const lastEmpty = shelves.length > 3 && shelves.at(-1).length === 0;
-  const wishSeq = seq("wish", zone.wish);
-  { let u = 0, prevIt = null; for (const it of wishSeq) { const L = Math.max(prevIt ? u + gapBetween(prevIt, it) : 0, Math.min(wantX(it) ?? 0, usable - it.w)); it.l = L; u = L + it.w; prevIt = it; } }
+  const minRows = Math.max(2, shelfCounts[shelfTab] || 0);
+  while (shelves.length < minRows) shelves.push([]);
+  const lastEmpty = shelves.length > 2 && shelves.at(-1).length === 0;
 
-  // 세로 배치: 위에서부터 다 읽은 칸들 → 읽고 싶은 칸 → 아래 빈 판
-  const hangH = sz(1.25), top = Math.round(hangH * 0.45);
-  const capH = Math.round(10 * k);
-  let y = capH + pad; const rowsY = [];
-  for (let i = 0; i < shelves.length + 1; i++) { y += rowH; rowsY.push(y); y += plank + pad; }
-  const bottomH = sz(wide ? 1.15 : 1.55), base = Math.round(12 * k);
-  const caseH = y + bottomH + base;
-  const floorY = top + caseH;
-  const chairW = Math.round(W * (wide ? 0.33 : 0.46)), chairH = Math.round(chairW * 240 / 220);
-  const clampX = (frac, w, def) => Math.max(0, Math.min(W - w, frac == null ? def : Math.round(frac * W)));
-  const chairX = clampX(furn.chair, chairW, wide ? Math.round(W * 0.6) : W - chairW - Math.round(W * 0.02));
-  const chairBottom = floorY + sz(wide ? 0.6 : 0.5);
-  const tW = Math.round(chairW * 0.58), tH = Math.round(tW * 150 / 140);
-  const tX = clampX(furn.table, tW, chairX - Math.round(tW * 0.62)), tBottom = chairBottom - Math.round(6 * k), tTop = tBottom - tH;
-  const H = chairBottom + sz(0.45);
+  // 책장 위 소품
+  const topH = Math.round(rowH * 1.0);
+  const propHtml = (k) => {
+    const h = topH, P = {
+      tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
+      house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
+    }[k];
+    if (!P) return "";
+    const [svg, wr, hr] = P;
+    return `<span class="pic topprop ${k === "lamp" ? "lampbtn" : ""}" ${k === "lamp" ? 'id="lampBtn" role="button" aria-label="조명 켜고 끄기"' : ""} style="width:${Math.round(h * wr)}px;height:${Math.round(h * hr)}px">${svg}</span>`;
+  };
+  const tops = topProps.filter((k) => TOP_PROPS.some(([x]) => x === k));
 
-  // 칸 그리기: 물건마다 정해진 가로 위치에 세워요 (사이 빈 공간 유지)
-  const padBase = Math.round(innerW * 0.025);
-  const rowInner = (its, padL) => its.map((it) => `<div class="spot" style="left:${padL + it.l}px">${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div>`).join("");
-  shelfGeom = { usable };
+  const capH = plank + 2;
+  let y = capH; const rowsY = [];
+  for (let i = 0; i < shelves.length; i++) { y += rowH; rowsY.push(y); y += plank; }
+  const caseH = y + Math.round(plank * 1.6);
+  const top = topH + 4, H = top + caseH + 18;
+
   let rowsHtml = "";
-  shelves.forEach((its, i) => {
-    const padL = padBase + (i === 0 ? hangGap : 0);
-    rowsHtml += `<div class="srow free" data-zone="done" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${rowInner(its, padL)}</div>
-      <div class="plank" style="top:${rowsY[i]}px;height:${plank}px"></div><div class="led" style="top:${rowsY[i] + plank}px;height:${sz(0.75)}px"></div>`;
+  shelves.forEach((row, i) => {
+    rowsHtml += `<div class="srow free" data-zone="${shelfTab}" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${row.map((it) => `<div class="spot" style="left:${padL + it.l}px">${itemHtml(it, MM)}</div>`).join("")}</div>
+      <div class="bc-plank" style="top:${rowsY[i]}px;height:${plank}px"></div>`;
   });
-  // 바구니 바로 위 칸: 읽고 싶은 책
-  const wi = rowsY.length - 1;
-  rowsHtml += `<div class="srow low free" data-zone="wish" data-padl="${padBase}" style="top:${rowsY[wi] - rowH}px;height:${rowH}px">${rowInner(wishSeq, padBase)}</div>
-    <div class="plank" style="top:${rowsY[wi]}px;height:${plank}px"></div><div class="led" style="top:${rowsY[wi] + plank}px;height:${sz(0.6)}px"></div>`;
-
-  // 테이블: 눕힌 책 + 머그
-  const MMf = tW / 330, mugW = Math.round(tW * 0.24);
-  const deskZone = `<div class="table-zone" data-zone="desk" style="left:${tX}px;width:${tW}px;top:${tTop - sz(0.9)}px;height:${sz(0.9) + 8}px">
-    <div class="table-books">${zone.desk.length ? `<div class="pile">${zone.desk.map((b) => lyingEl(b, MMf)).join("")}</div>` : ""}${shown("mug") ? pic(PIC.mug, mugW, Math.round(mugW * 36 / 40), "mug") : ""}</div></div>`;
 
   const editing = editMode && !f;
-  const bbW = Math.min(sz(wide ? 1.3 : 1.05), Math.round(bottomH * 1.25));
-  const flH = Math.round((floorY - top) * 0.72), flW = Math.round(flH * 90 / 300);
-  let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : ""}${books.length > 1 ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 자리에 놓아요. 테이블에 올리면 읽는 중, 바구니 바로 위 칸은 읽고 싶은 책, 그 위 칸들은 다 읽은 책이 돼요. 의자·테이블·스탠드는 좌우로 옮길 수 있어요.</p>`;
-  html += `<div class="room2 v3 ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px;--floor:${floorY}px">
-    <div class="sunpatch" style="left:0;top:${Math.round(top + caseH * 0.1)}px;width:${Math.round(W * 0.14)}px;height:${Math.round(caseH * 0.8)}px"></div>
-    <div class="case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px;--base:${base}px">
-      <div class="back" style="left:${side}px;right:${side}px;top:${capH}px;bottom:${base}px"></div>
+  const counts = Object.fromEntries(TABS.map(([z]) => [z, zone[z].length]));
+  let html = `<div class="bc-tabs">${TABS.map(([z, n]) => `<button class="${z === shelfTab ? "on" : ""}" data-tab="${z}">${n} <span>${counts[z]}</span></button>`).join("")}</div>
+    <div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
+  if (editing) html += `<p class="shelf-tip">책을 끌어서 원하는 칸, 원하는 자리에 놓아요. 사이에 빈 공간을 둬도 그대로 남아요.</p>`;
+  html += `<div class="room2 bc ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
+    <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map(propHtml).join("")}</div>
+    <div class="bc-case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px">
+      <div class="bc-back" style="left:${side}px;right:${side}px;top:${capH}px;bottom:${Math.round(plank * 1.6)}px"></div>
       <div class="shelves" style="left:${side}px;right:${side}px;top:0;bottom:auto">${rowsHtml}</div>
-      <div class="propbasket" id="propBasket" role="button" aria-label="소품 바구니 열기" style="left:${side + Math.round(innerW * 0.04)}px;bottom:${base}px;width:${bbW}px;height:${Math.round(bbW * 64 / 110)}px">${PIC.bigbasket(propsOff.size)}</div>
     </div>
-    ${shown("hang") ? "" : "<!--"}<div class="hang" style="left:${caseX + Math.round(caseW * 0.03)}px;top:${top - Math.round(hangH * 0.32)}px;width:${Math.round(hangH * 0.75)}px;height:${hangH}px">${PIC.hangplant}</div>${shown("hang") ? "" : "-->"}
-    <div class="rug" style="left:${Math.round(W * 0.05)}px;right:${Math.round(W * 0.01)}px;top:${floorY + sz(0.2)}px;height:${H - floorY - sz(0.3)}px"></div>
-    ${wide && shown("flamp") ? `<div class="flamp" data-furn="flamp" style="left:${clampX(furn.flamp, flW, Math.round(W * 0.82))}px;top:${floorY - flH + sz(0.15)}px;width:${flW}px;height:${flH}px">${PIC.floorlamp(lampOn)}</div>` : ""}
-    <div class="ztable" data-furn="table" style="left:${tX}px;top:${tTop}px;width:${tW}px;height:${tH}px">${PIC.ztable}</div>
-    ${deskZone}
-    <div class="chair2" data-furn="chair" style="left:${chairX}px;top:${chairBottom - chairH}px;width:${chairW}px;height:${chairH}px">${PIC.chair}</div>
-    <div class="night"></div>
+    <div class="bc-shadow" style="left:${caseX + 6}px;width:${caseW - 12}px;top:${top + caseH - 2}px"></div>
   </div>`;
+  if (!list.length) html += `<p class="empty" style="margin-top:-8px">${{ done: "다 읽은 책이 아직 없어요.", desk: "읽고 있는 책이 없어요.", wish: "읽고 싶은 책이 없어요.", stop: "중단한 책이 없어요." }[shelfTab]}</p>`;
   $("shelf").innerHTML = html;
   if (f) $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => { const b = books.find((x) => x.id === el.dataset.id); if (b && !match(b)) el.classList.add("dim"); });
   bindShelf(editing);
 }
 
 function bindShelf(editing) {
+  $("shelf").querySelectorAll(".bc-tabs [data-tab]").forEach((el) => (el.onclick = () => { shelfTab = el.dataset.tab; store.set("shelfTab", shelfTab); renderShelf(); }));
   if ($("editBtn")) $("editBtn").onclick = () => { editMode = !editMode; renderShelf(); };
-  const nRows = $("shelf").querySelectorAll('.room2 .srow[data-zone="done"]').length;
-  if ($("rowAdd")) $("rowAdd").onclick = () => { shelfCount = nRows + 1; store.set("shelfCount", shelfCount); renderShelf(); };
-  if ($("rowDel")) $("rowDel").onclick = () => { shelfCount = Math.max(3, nRows - 1); store.set("shelfCount", shelfCount); renderShelf(); };
-  const toggleLamp = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
-  if ($("lampBtn")) $("lampBtn").onclick = toggleLamp;
-  if (editing) $("shelf").querySelectorAll("[data-furn]").forEach((el) => el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginFurn(el, e); }));
-  if ($("propBasket")) $("propBasket").onclick = () => { if (!editing) openProps(); };
-  const fl = $("shelf").querySelector(".flamp"); if (fl) fl.onclick = toggleLamp;
+  const nRows = $("shelf").querySelectorAll(".room2 .srow").length;
+  const setRows = (n) => { shelfCounts[shelfTab] = n; store.set("shelfCounts", shelfCounts); renderShelf(); };
+  if ($("rowAdd")) $("rowAdd").onclick = () => setRows(nRows + 1);
+  if ($("rowDel")) $("rowDel").onclick = () => setRows(Math.max(2, nRows - 1));
+  if ($("propsBtn")) $("propsBtn").onclick = openProps;
+  if ($("lampBtn")) $("lampBtn").onclick = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
   $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => {
     el.onclick = () => { if (!ignoreClick && !editing) openDetail(el.dataset.id); };
     if (editing) el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginDrag(el, e); });
   });
-  if (editing) $("shelf").querySelectorAll(".room2 [data-prop]").forEach((el) => el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); beginDrag(el, e); }));
 }
 let resizeTimer;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => books.length && renderShelf(), 200); });
@@ -1028,18 +1070,14 @@ document.addEventListener("pointercancel", endFurn);
 
 // ───────── 소품 바구니 ─────────
 function openProps() {
-  const wideNow = ($("shelf").clientWidth || innerWidth) >= 640;
-  const list = PROPS.filter(([k]) => k !== "flamp" || wideNow);
-  const out = list.filter(([k]) => shown(k)).length;
-  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">소품 바구니</h2>
-    <p class="props-tip">누르면 책장에 꺼내 놓거나 바구니에 넣어요. 소품을 넣으면 그 자리에 책이 더 들어가요.</p>
-    <div class="props-grid">${list.map(([k, name]) => `<button class="prop-chip ${shown(k) ? "on" : ""}" data-k="${k}" aria-pressed="${shown(k)}">${name}<span>${shown(k) ? "꺼냄" : "바구니"}</span></button>`).join("")}</div>
-    <div class="props-all"><button class="chip" id="propsAllOut">모두 꺼내기</button><button class="chip" id="propsAllIn">모두 넣기</button></div>
-    <p class="props-note">이 설정은 기기마다 따로 저장돼요. (${out}/${list.length}개 꺼냄)</p>`);
-  const save = () => { store.set("propsOff", [...propsOff]); renderShelf(); openProps(); };
-  document.querySelectorAll(".prop-chip").forEach((b) => b.onclick = () => { const k = b.dataset.k; propsOff.has(k) ? propsOff.delete(k) : propsOff.add(k); save(); });
-  $("propsAllOut").onclick = () => { propsOff.clear(); save(); };
-  $("propsAllIn").onclick = () => { list.forEach(([k]) => propsOff.add(k)); save(); };
+  const on = (k) => topProps.includes(k);
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책장 위 소품</h2>
+    <p class="props-tip">누른 순서대로 왼쪽부터 놓여요. 3개 정도가 예뻐요.</p>
+    <div class="props-grid">${TOP_PROPS.map(([k, name]) => `<button class="prop-chip ${on(k) ? "on" : ""}" data-k="${k}" aria-pressed="${on(k)}">${name}<span>${on(k) ? topProps.indexOf(k) + 1 + "번째" : ""}</span></button>`).join("")}</div>
+    <div class="props-all"><button class="chip" id="propsNone">모두 빼기</button></div>`);
+  const save = () => { store.set("topProps", topProps); renderShelf(); openProps(); };
+  document.querySelectorAll(".prop-chip").forEach((b) => (b.onclick = () => { const k = b.dataset.k; topProps = on(k) ? topProps.filter((x) => x !== k) : [...topProps, k]; save(); }));
+  $("propsNone").onclick = () => { topProps = []; save(); };
 }
 
 // ───────── 끌어서 옮기기 ("옮기기"를 켰을 때만) ─────────
@@ -1101,8 +1139,8 @@ function dragMove(e) {
     }
     if (best && bd < R(best).height * 0.6) {
       drag.zone = best.dataset.zone;
-      const done = [...document.querySelectorAll('.room2 .srow[data-zone="done"]')];
-      drag.row = best.dataset.zone === "done" ? done.indexOf(best) : -1;
+      const same = [...document.querySelectorAll(`.room2 .srow[data-zone="${best.dataset.zone}"]`)];
+      drag.row = same.indexOf(best);
       // 손가락 x 위치 기준으로 끼울 자리 (책 가운데보다 왼쪽이면 그 책 앞)
       const ls = others(best).filter((el, i, arr) => arr.findIndex((o) => Math.abs(R(o).left - R(el).left) < 2) === i);
       const rr = R(best), rm = R(room);
@@ -1139,7 +1177,7 @@ function dragEnd(e) {
   let status = moved ? ZONE_STATUS[zone] : null;
   if (moved && zone === "done" && moved.status === "중단") status = "중단";
   const newStatus = moved && status !== moved.status ? status : null;
-  if (zone === "done" || zone === "wish") { placeInRows(zone, zone === "done" ? row : 0, target, after, id, newStatus, dropX); return; }
+  if (row >= 0) { placeInRows(zone, row, target, after, id, newStatus, dropX); return; }
   // 테이블 (읽는 중 책더미)
   const zoneIds = books.filter((b) => b.id !== id && zoneOf(b) === zone).sort(byShelfOrder).map((b) => b.id);
   const ti = target ? zoneIds.indexOf(target) : -1;
@@ -1160,10 +1198,10 @@ function placeInRows(zone, R, target, after, movedKey, newStatus, dropX) {
   while (rows.length <= R) rows.push([]);
   const tr = rows[R], ti = target ? tr.indexOf(target) : -1;
   tr.splice(ti >= 0 ? ti + (after ? 1 : 0) : tr.length, 0, movedKey);
-  const span = zone === "done" ? 1000 : Infinity;
+  const span = 1000;
   let prev = -Infinity; const changes = [];
   rows.forEach((keys, i) => {
-    const lo = zone === "done" ? i * 1000 : -Infinity, hi = lo + span;
+    const lo = i * 1000, hi = lo + span;
     const ok = (o) => o != null && o >= lo && o < hi && o > prev;
     keys.forEach((key, j) => {
       let o = key === movedKey ? null : getOrd(key);
@@ -1655,9 +1693,98 @@ function openSettings() {
 }
 
 // ───────── 월별 결산: 다 읽은 책을 달마다 쌓아요 ─────────
+// ───────── 돌아보기: 달력 · 결산 · 높이 ─────────
+let lookTab = store.get("lookTab", "cal");
+let calMonth = null; // "YYYY-MM"
+let calSel = null;
+let heightScope = "all";
 function renderRecap() {
-  const box = $("recapView");
-  if (!box || box.classList.contains("hidden")) return;
+  const view = $("recapView");
+  if (!view || view.classList.contains("hidden")) return;
+  view.innerHTML = `<div class="bc-tabs">${[["cal", "달력"], ["sum", "결산"], ["tall", "높이"]].map(([k, n]) => `<button class="${k === lookTab ? "on" : ""}" data-look="${k}">${n}</button>`).join("")}</div><div id="lookBody"></div>`;
+  view.querySelectorAll("[data-look]").forEach((el) => (el.onclick = () => { lookTab = el.dataset.look; store.set("lookTab", lookTab); renderRecap(); }));
+  if (lookTab === "cal") renderCalendar($("lookBody"));
+  else if (lookTab === "tall") renderHeight($("lookBody"));
+  else renderSummary($("lookBody"));
+}
+
+// 달력: 읽은 기간(시작일~다 읽은 날, 읽는 중이면 오늘까지)마다 표지가 놓여요
+function readSpan(b) {
+  const st = b.start || (b.status !== "읽는 중" ? b.end : null); // 시작일이 없으면 다 읽은 날 하루만
+  if (!st) return null;
+  const end = b.status === "읽는 중" ? today() : b.end || st;
+  return [st, end < st ? st : end];
+}
+function renderCalendar(box) {
+  const td = today();
+  if (!calMonth) calMonth = td.slice(0, 7);
+  const [Y, M] = calMonth.split("-").map(Number);
+  const first = new Date(Date.UTC(Y, M - 1, 1)), days = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // 월요일 시작
+  const iso = (d) => `${calMonth}-${String(d).padStart(2, "0")}`;
+  const spans = books.map((b) => [b, readSpan(b)]).filter(([, sp]) => sp);
+  const on = (day) => spans.filter(([, [a, z]]) => a <= day && day <= z).map(([b]) => b).sort((p, q) => String(q[1] || q.start).localeCompare(String(p.start)));
+  let cells = "";
+  for (let i = 0; i < lead; i++) cells += `<div class="cal-cell empty"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const day = iso(d), bs = on(day), b = bs[0];
+    const done = bs.some((x) => x.end === day && x.status === "완독");
+    const inner = b ? (b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span class="cal-ph" style="background:${colorOf(b.title)};color:${inkOn(colorOf(b.title))}">${esc(b.title)}</span>`) : "";
+    cells += `<button class="cal-cell ${b ? "has" : ""} ${day === td ? "today" : ""} ${day === calSel ? "sel" : ""}" data-day="${day}">
+      <span class="cal-d">${d}</span>${inner ? `<span class="cal-cover">${inner}</span>` : ""}${bs.length > 1 ? `<span class="cal-n">${bs.length}</span>` : ""}${done ? `<span class="cal-done">✓</span>` : ""}</button>`;
+  }
+  const sel = calSel && calSel.startsWith(calMonth) ? calSel : null;
+  let detail = "";
+  if (sel) {
+    const bs = on(sel);
+    const [, mm, dd] = sel.split("-");
+    detail = `<div class="cal-detail"><h3>${+mm}월 ${+dd}일</h3>${bs.length ? bs.map((b) => {
+      const tag = b.start === sel ? "읽기 시작" : b.end === sel && b.status === "완독" ? "다 읽음" : b.end === sel && b.status === "중단" ? "중단" : "읽는 중";
+      return `<button class="cal-row" data-open="${esc(b.id)}"><span class="cal-mini">${b.cover ? `<img src="${esc(b.cover)}" alt="" onerror="imgFailed(this)">` : ""}</span><span><b>${esc(b.title)}</b><small>${tag} · ${esc(b.start)}${b.end && b.status !== "읽는 중" ? " ~ " + esc(b.end) : " ~"}</small></span></button>`;
+    }).join("") : `<p class="empty" style="margin:6px 0">이날은 기록이 없어요.</p>`}</div>`;
+  }
+  box.innerHTML = `<div class="cal-head"><button class="chip" id="calPrev" aria-label="이전 달">‹</button><h2>${Y}년 ${M}월</h2><button class="chip" id="calNext" aria-label="다음 달">›</button></div>
+    <div class="cal-grid">${["월", "화", "수", "목", "금", "토", "일"].map((w, i) => `<div class="cal-w ${i === 6 ? "sun" : ""}">${w}</div>`).join("")}${cells}</div>
+    <p class="cal-legend">읽은 기간에 표지가 놓여요 · ✓ 다 읽은 날 · 숫자는 같은 날 읽은 책 수</p>${detail}`;
+  const move = (n) => { const d = new Date(Date.UTC(Y, M - 1 + n, 1)); calMonth = d.toISOString().slice(0, 7); renderCalendar(box); };
+  $("calPrev").onclick = () => move(-1); $("calNext").onclick = () => move(1);
+  box.querySelectorAll("[data-day]").forEach((el) => (el.onclick = () => { calSel = el.dataset.day; renderCalendar(box); }));
+  box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
+}
+
+// 높이: 다 읽은 책을 쌓으면 몇 m인지 (두께는 쪽수로 어림)
+const thickMM = (b) => (b.pages || 280) * 0.06 + 4;
+function renderHeight(box) {
+  const y = today().slice(0, 4);
+  const done = books.filter((b) => b.status === "완독" && (heightScope === "all" || String(b.end || "").startsWith(y)))
+    .sort((a, b) => String(a.end || "").localeCompare(String(b.end || "")));
+  const mm = done.reduce((s, b) => s + thickMM(b), 0), pages = done.reduce((s, b) => s + (b.pages || 0), 0);
+  const m = mm / 1000;
+  const label = m >= 1 ? `${m.toFixed(2)}<small>m</small>` : `${(mm / 10).toFixed(1)}<small>cm</small>`;
+  // 그림: 책상(72cm)과 나란히
+  const chartH = 300, maxMM = Math.max(1000, mm * 1.15), px = chartH / maxMM;
+  const ticks = []; const step = maxMM > 3000 ? 1000 : maxMM > 1500 ? 500 : 100;
+  for (let t = step; t < maxMM; t += step) ticks.push(t);
+  let yy = 0;
+  const stack = done.map((b) => {
+    const h = Math.max(1, thickMM(b) * px), s = parseSize(b.size), w = Math.round(((s ? s.h : 210) / 235) * 70);
+    const el = `<div class="ht-book" style="bottom:${yy.toFixed(1)}px;height:${h.toFixed(1)}px;width:${w}px;margin-left:${-w / 2}px;background:${colorOf(b.title)}" title="${esc(b.title)}"></div>`;
+    yy += h; return el;
+  }).join("");
+  box.innerHTML = `<div class="ht-top"><div><p class="ht-cap">${heightScope === "all" ? "지금까지" : y + "년에"} 쌓은 높이</p><p class="ht-big">${label}</p><p class="ht-sub">${done.length}권 · ${pages.toLocaleString()}쪽</p></div>
+      <div class="seg two"><button data-scope="year" class="${heightScope === "year" ? "on" : ""}">올해</button><button data-scope="all" class="${heightScope === "all" ? "on" : ""}">지금까지</button></div></div>
+    <div class="ht-chart" style="height:${chartH + 24}px">
+      ${ticks.map((t) => `<div class="ht-tick" style="bottom:${(t * px + 24).toFixed(0)}px"><span>${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span></div>`).join("")}
+      <div class="ht-desk" style="height:${(720 * px).toFixed(0)}px;bottom:24px"><i></i></div>
+      <div class="ht-stack" style="bottom:24px">${stack}</div>
+      ${mm ? `<div class="ht-line" style="bottom:${(mm * px + 24).toFixed(0)}px"><span>${m >= 1 ? m.toFixed(2) + "m" : (mm / 10).toFixed(1) + "cm"}</span></div>` : ""}
+      <div class="ht-floor"></div><span class="ht-desklabel">책상 72cm</span>
+    </div>
+    <p class="cal-legend">두께는 쪽수로 어림한 값이에요 (1쪽 약 0.06mm + 표지 4mm).</p>`;
+  box.querySelectorAll("[data-scope]").forEach((el) => (el.onclick = () => { heightScope = el.dataset.scope; renderHeight(box); }));
+}
+
+function renderSummary(box) {
   const done = books.filter((b) => b.status === "완독");
   if (!done.length) { box.innerHTML = `<p class="empty">아직 다 읽은 책이 없어요. 책을 '완독'으로 바꾸면 그 달에 쌓여요.</p>`; return; }
   const groups = new Map();
@@ -1713,7 +1840,7 @@ function showTab(which) {
   $("tabShelf").classList.toggle("on", which === "shelf");
   $("tabAdd").classList.toggle("on", which === "add");
   $("tabRecap").classList.toggle("on", which === "recap");
-  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "다 읽은 책 결산" }[which];
+  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "돌아보기" }[which];
   if (which === "recap") renderRecap();
   if (which !== "add") stopScan();
   if (which === "add") setTimeout(() => $("searchInput").focus(), 50);
