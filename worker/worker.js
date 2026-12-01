@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 7; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 8; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -35,8 +35,8 @@ export default {
         if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
         if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
         if (req.method === "POST" && parts.length === 2 && parts[1] === "order") return json(await saveOrder(await req.json(), env));
-        if (req.method === "POST" && parts.length === 3 && parts[2] === "quote") return json(await addQuote(parts[1], await req.json(), env));
-        if (req.method === "GET" && parts.length === 3 && parts[2] === "quotes") return json(await listQuotes(parts[1], env));
+        if (req.method === "POST" && parts.length === 3 && (parts[2] === "note" || parts[2] === "quote")) return json(await addNote(parts[1], await req.json(), env));
+        if (req.method === "GET" && parts.length === 3 && parts[2] === "notes") return json(await listNotes(parts[1], env));
         if (req.method === "POST" && parts.length === 3 && parts[2] === "image") {
           return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env));
         }
@@ -202,7 +202,7 @@ async function createBook(b, env) {
   if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
   if (status === "읽는 중") props["시작일"] = { date: { start: today() } };
   if (status === "완독" || status === "중단") props["종료일"] = { date: { start: today() } };
-  const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, properties: props });
+  const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, properties: props, children: noteSkeleton() });
   return { book: toBook(page) };
 }
 
@@ -288,55 +288,77 @@ async function uploadImage(id, kind, req, env) {
 }
 
 
-// ───────── 인상 깊은 문장: 책 페이지 본문의 "💬 인상 깊은 문장" 아래에 붙여요 ─────────
+// ───────── 기록 칸: 책 페이지 본문의 요약 · 문장 · 관계도 · 할말 ─────────
+// 칸 제목(짧은 줄)으로 찾아요. 예전 페이지의 "인상 깊은 문장", "나만의 서평 & 독후감"도 같은 칸으로 봐요
+const NOTE_KINDS = {
+  sum: { title: "📝 요약", keys: ["요약"] },
+  quote: { title: "💬 문장", keys: ["인상 깊은 문장", "문장"] },
+  rel: { title: "🕸️ 관계도", keys: ["관계도"] },
+  talk: { title: "✍️ 할말", keys: ["할말", "서평", "독후감"] },
+};
 const blockText = (b) => { const v = b[b.type]; return v && v.rich_text ? v.rich_text.map((t) => t.plain_text).join("") : ""; };
+const kindOfHeader = (b) => {
+  const t = blockText(b).trim();
+  if (!t || t.length > 24) return null;
+  for (const [k, v] of Object.entries(NOTE_KINDS)) if (v.keys.some((key) => t.includes(key))) return k;
+  return null;
+};
 async function pageBlocks(id, env) {
   const all = []; let cursor;
   do {
     const r = await notion(env, `blocks/${id}/children?page_size=100${cursor ? "&start_cursor=" + cursor : ""}`);
     all.push(...r.results); cursor = r.has_more ? r.next_cursor : null;
-  } while (cursor && all.length < 500);
+  } while (cursor && all.length < 1000);
   return all;
 }
-function quoteSection(blocks) {
-  const h = blocks.findIndex((b) => blockText(b).includes("인상 깊은 문장"));
-  if (h < 0) return null;
-  let end = blocks.findIndex((b, i) => i > h && (b.type === "divider" || /^heading_/.test(b.type) || blockText(b).includes("서평")));
-  if (end < 0) end = blocks.length;
-  return { h, end };
+function sections(blocks) {
+  const out = {};
+  blocks.forEach((b, i) => {
+    const k = kindOfHeader(b);
+    if (!k || out[k]) return;
+    let end = blocks.findIndex((x, j) => j > i && (x.type === "divider" || /^heading_/.test(x.type) || kindOfHeader(x)));
+    out[k] = { h: i, end: end < 0 ? blocks.length : end };
+  });
+  return out;
 }
-async function addQuote(id, q, env) {
+const textChunks = (line) => { const c = []; for (let i = 0; i < line.length; i += 1900) c.push({ type: "text", text: { content: line.slice(i, i + 1900) } }); return c; };
+const paraBlock = (line) => ({ object: "block", type: "paragraph", paragraph: { rich_text: textChunks(line) } });
+const headerBlock = (k) => ({ object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: NOTE_KINDS[k].title }, annotations: { bold: true } }] } });
+const divider = () => ({ object: "block", type: "divider", divider: {} });
+// 새 책 페이지에 넣는 기본 칸
+const noteSkeleton = () => Object.keys(NOTE_KINDS).flatMap((k) => [divider(), headerBlock(k), paraBlock("")]).concat([divider()]);
+
+async function addNote(id, q, env) {
+  const kind = NOTE_KINDS[q.kind] ? q.kind : "quote";
   const text = String(q.text || "").trim();
-  if (!text) throw new Error("문장이 비어 있어요");
+  if (!text) throw new Error("내용이 비어 있어요");
   const page = String(q.page || "").replace(/[^0-9]/g, "");
-  const line = (page ? page + "p " : "") + text;
-  const chunks = []; for (let i = 0; i < line.length; i += 1900) chunks.push({ type: "text", text: { content: line.slice(i, i + 1900) } });
-  const para = { object: "block", type: "paragraph", paragraph: { rich_text: chunks } };
+  const lines = (kind === "quote" && page ? page + "p " + text : text).split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const paras = lines.map(paraBlock);
   const blocks = await pageBlocks(id, env);
-  const sec = quoteSection(blocks);
+  const sec = sections(blocks)[kind];
   if (!sec) {
-    // 문장 칸이 없는 페이지: 맨 아래에 새로 만들어요
-    await notion(env, `blocks/${id}/children`, "PATCH", { children: [
-      { object: "block", type: "divider", divider: {} },
-      { object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: "💬 인상 깊은 문장" } }] } },
-      para,
-    ] });
+    await notion(env, `blocks/${id}/children`, "PATCH", { children: [divider(), headerBlock(kind), ...paras] });
     return { ok: true };
   }
-  // 섹션 안의 마지막 내용 뒤 (빈 줄은 건너뜀). 빈 줄 하나가 있으면 그 자리를 채워요
   let last = sec.h;
-  for (let i = sec.h + 1; i < sec.end; i++) if (blockText(blocks[i]).trim()) last = i;
-  const empty = blocks.slice(last + 1, sec.end).find((b) => b.type === "paragraph" && !blockText(b).trim());
-  if (empty && last === sec.h) {
-    await notion(env, `blocks/${empty.id}`, "PATCH", { paragraph: { rich_text: chunks } });
+  for (let i = sec.h + 1; i < sec.end; i++) if (blockText(blocks[i]).trim() || blocks[i].type !== "paragraph") last = i;
+  const empty = last === sec.h ? blocks.slice(sec.h + 1, sec.end).find((b) => b.type === "paragraph" && !blockText(b).trim()) : null;
+  if (empty) {
+    await notion(env, `blocks/${empty.id}`, "PATCH", { paragraph: { rich_text: paras[0].paragraph.rich_text } });
+    if (paras.length > 1) await notion(env, `blocks/${id}/children`, "PATCH", { children: paras.slice(1), after: empty.id });
   } else {
-    await notion(env, `blocks/${id}/children`, "PATCH", { children: [para], after: blocks[last].id });
+    await notion(env, `blocks/${id}/children`, "PATCH", { children: paras, after: blocks[last].id });
   }
   return { ok: true };
 }
-async function listQuotes(id, env) {
+async function listNotes(id, env) {
   const blocks = await pageBlocks(id, env);
-  const sec = quoteSection(blocks);
-  if (!sec) return { quotes: [] };
-  return { quotes: blocks.slice(sec.h + 1, sec.end).map(blockText).filter((t) => t.trim()) };
+  const secs = sections(blocks);
+  const notes = {};
+  for (const k of Object.keys(NOTE_KINDS)) {
+    const sec = secs[k];
+    notes[k] = sec ? blocks.slice(sec.h + 1, sec.end).map(blockText).filter((t) => t.trim()) : [];
+  }
+  return { notes };
 }

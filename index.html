@@ -306,23 +306,26 @@
   .bc-shadow { position: absolute; height: 14px; background: radial-gradient(ellipse at center, rgba(70,45,25,.28), transparent 70%); }
   .room2.bc .srow { position: absolute; left: 0; right: 0; }
   #recapView { padding: 4px 4px 120px; }
+  .month-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .month-chips button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; color: var(--sub); }
+  .month-chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
   .cal-head h2 { margin: 0; font-size: 18px; }
   .cal-head .chip { font-size: 18px; padding: 4px 14px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .cal-w { text-align: center; font-size: 12px; color: var(--sub); padding: 2px 0 4px; }
   .cal-w.sun { color: #c0392b; }
-  .cal-cell { position: relative; aspect-ratio: 0.72; border: 0; border-radius: 8px; background: #f6f3ee; padding: 0; overflow: hidden; font: inherit; }
-  .cal-cell.empty { background: none; }
-  .cal-cell.has { background: #fbefb7; }
-  .cal-cell.today { box-shadow: inset 0 0 0 2px var(--ink); }
-  .cal-cell.sel { box-shadow: inset 0 0 0 2px #e0a800; }
-  .cal-d { position: absolute; left: 5px; top: 3px; font-size: 11px; color: var(--sub); z-index: 1; }
-  .cal-cover { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 7%; border-radius: 2px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .cal-cell { position: relative; aspect-ratio: 0.7; border: 0; border-radius: 6px; background: #fff; padding: 0; overflow: hidden; font: inherit; box-shadow: inset 0 0 0 1px #eee8df; }
+  .cal-cell.empty { background: none; box-shadow: none; }
+  .cal-cell.has { box-shadow: none; background: #efe9e0; }
+  .cal-cell.today .cal-d { background: var(--ink); color: #fff; }
+  .cal-cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .cal-d { position: absolute; left: 3px; top: 3px; font-size: 10px; color: var(--sub); z-index: 2; background: rgba(255,255,255,.85); border-radius: 6px; padding: 0 4px; line-height: 15px; }
+  .cal-cover { position: absolute; inset: 0; }
   .cal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cal-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 8px; line-height: 1.1; padding: 2px; text-align: center; overflow: hidden; }
-  .cal-n { position: absolute; right: 3px; bottom: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 10px; line-height: 16px; text-align: center; z-index: 2; }
-  .cal-done { position: absolute; right: 4px; top: 2px; font-size: 11px; color: #2e9e5b; font-weight: 700; z-index: 2; }
+  .cal-n { position: absolute; right: 3px; bottom: 3px; min-width: 15px; height: 15px; border-radius: 8px; background: rgba(43,37,34,.85); color: #fff; font-size: 9px; line-height: 15px; text-align: center; z-index: 2; }
+  .cal-done { position: absolute; right: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; color: #b8862b; font-size: 10px; line-height: 15px; text-align: center; z-index: 2; }
   .cal-legend { color: var(--sub); font-size: 12px; margin: 10px 2px; }
   .cal-detail { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
   .cal-detail h3 { margin: 0 0 6px; font-size: 15px; }
@@ -332,26 +335,23 @@
   .cal-row small { color: var(--sub); font-size: 12px; }
   .cal-mini { width: 30px; height: 42px; flex: none; border-radius: 2px; overflow: hidden; background: #e8e2d8; }
   .cal-mini img { width: 100%; height: 100%; object-fit: cover; }
-  .ht-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin: 8px 2px 14px; }
-  .ht-cap { margin: 0; color: var(--sub); font-size: 13px; }
-  .ht-big { margin: 2px 0; font-size: 46px; font-weight: 800; letter-spacing: -1px; line-height: 1.05; }
-  .ht-big small { font-size: 20px; font-weight: 700; margin-left: 3px; }
-  .ht-sub { margin: 0; color: var(--sub); font-size: 13px; }
-  .ht-top .seg { width: 170px; margin: 0; flex: none; }
-  .ht-top .seg button { white-space: nowrap; }
-  .ht-chart { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .ht-tick { position: absolute; left: 0; right: 0; border-top: 1px dashed #ece7df; }
-  .ht-tick span { position: absolute; left: 8px; top: -8px; font-size: 10px; color: #a9a196; background: #fff; padding: 0 3px; }
-  .ht-floor { position: absolute; left: 0; right: 0; bottom: 23px; border-top: 2px solid #2b2522; }
-  .ht-desk { position: absolute; left: 14%; width: 30%; }
-  .ht-desk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: #ddd8cf; border-radius: 2px; }
-  .ht-desk i { position: absolute; right: 12%; top: 9px; bottom: 0; width: 8px; background: #e6e1d9; }
-  .ht-desk::after { content: ""; position: absolute; left: 12%; top: 9px; bottom: 0; width: 8px; background: #e6e1d9; }
-  .ht-desklabel { position: absolute; left: 14%; bottom: 4px; font-size: 10px; color: var(--sub); }
-  .ht-stack { position: absolute; left: 66%; width: 0; top: 0; }
-  .ht-book { position: absolute; left: 0; border-radius: 1px; box-shadow: inset 0 -1px 0 rgba(0,0,0,.18); }
-  .ht-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #f2c500; }
-  .ht-line span { position: absolute; left: 8px; top: -11px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
+  .tall { padding: 4px 2px; }
+  .tall-head { text-align: center; margin: 10px 0 18px; }
+  .tall-scope { display: inline-flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 10px; }
+  .tall-scope button { border: 0; background: none; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; color: var(--sub); }
+  .tall-scope button.on { background: var(--ink); color: #fff; }
+  .tall-big { margin: 0; font-family: "Gowun Batang", serif; font-size: 52px; font-weight: 700; line-height: 1.05; letter-spacing: -1px; }
+  .tall-big small { font-size: 22px; margin-left: 4px; }
+  .tall-sub { margin: 6px 0 0; color: var(--sub); font-size: 13px; }
+  .tall-stage { display: flex; justify-content: center; align-items: flex-end; gap: 14px; padding-top: 12px; }
+  .tall-pile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .tall-pile .tb-book { position: relative; border: 0; padding: 0; overflow: hidden; border-radius: 1px; margin-top: -0.5px; box-shadow: inset 0 -1px 0 rgba(0,0,0,.2), 0 1px 2px rgba(0,0,0,.12); display: block; }
+  .tall-pile .tb-book .rot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+  .tall-pile .tb-book .rot img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .tall-ruler { position: relative; width: 44px; border-left: 2px solid #2b2522; }
+  .tall-ruler span { position: absolute; left: 0; font-size: 10px; color: var(--sub); transform: translateY(50%); padding-left: 10px; white-space: nowrap; }
+  .tall-ruler span::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; border-top: 2px solid #2b2522; }
+  .tall-ground { height: 10px; margin: 0 10%; border-top: 2px solid #2b2522; border-radius: 50%/0 0 100% 100%; background: radial-gradient(ellipse at top, rgba(0,0,0,.08), transparent 70%); }
   .recap-year { font-family: "Gowun Batang", serif; font-size: 22px; margin: 18px 4px 6px; }
   .recap-year span { font-family: inherit; font-size: 14px; color: var(--sub); font-weight: 500; margin-left: 6px; }
   .recap-month { background: #fbf8f2; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; margin: 10px 0 14px; }
@@ -368,6 +368,18 @@
   .recap-list li:first-child { border-top: 0; }
   .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
   .recap-list span { color: var(--sub); flex: none; }
+  .note-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; grid-column: 1 / -1; }
+  .note-btns .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; font-size: 13px; }
+  .note-btns .btn span { font-size: 18px; }
+  .note-tabs { display: flex; gap: 4px; background: #f1ede6; border-radius: 12px; padding: 4px; }
+  .note-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 2px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+  .note-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .rel-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .rel-row input { min-width: 0; padding: 11px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; background: var(--paper); color: var(--ink); }
+  .rel-graph { width: 100%; height: auto; background: #fbf8f2; border-radius: 12px; margin-bottom: 8px; }
+  .rg-rel { font-size: 10px; fill: #8a7f72; paint-order: stroke; stroke: #fbf8f2; stroke-width: 4px; }
+  .rg-ini { font-size: 13px; font-weight: 700; }
+  .rg-name { font-size: 11px; fill: #2b2522; font-weight: 600; }
   .q-help { background: #f6f3ee; border-radius: 10px; padding: 8px 12px; margin: 8px 0 12px; font-size: 13px; color: var(--sub); }
   .q-help summary { cursor: pointer; font-weight: 600; color: var(--ink); }
   .q-help ol { margin: 6px 0 2px; padding-left: 18px; line-height: 1.6; }
@@ -555,7 +567,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01e";
+const APP_VERSION = "2026-12-01g";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1356,7 +1368,7 @@ function openDetail(id) {
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
-      <button class="btn wide primary" id="addQuote">✏️ 인상 깊은 문장 추가</button>
+      <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
@@ -1369,7 +1381,7 @@ function openDetail(id) {
   }));
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
-  $("addQuote").onclick = () => openQuoteForm(b);
+  document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
 }
@@ -1407,43 +1419,74 @@ async function changeBook(b, patch) {
   }
 }
 
-// ───────── 인상 깊은 문장 (사진 글자 인식 → 복사 → 붙여넣기) ─────────
-function openQuoteForm(b, keep = {}) {
-  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">인상 깊은 문장</h2>
-    <p class="hint" style="margin-top:0">『${esc(b.title)}』 노션 페이지의 '💬 인상 깊은 문장' 아래에 붙어요.</p>
-    <details class="q-help"><summary>사진에서 문장 가져오는 법</summary>
-      <ol><li>갤럭시 카메라로 책 페이지를 비추거나, 찍은 사진을 갤러리에서 열어요.</li>
-      <li>화면의 <b>T</b>(텍스트 인식) 버튼을 누르고, 원하는 문장을 길게 눌러 골라 <b>복사</b>해요.</li>
-      <li>여기로 돌아와 아래 칸에 붙여넣어요.</li></ol></details>
-    <div class="size-row"><label>쪽<input id="qPage" type="number" inputmode="numeric" min="1" max="3000" value="${esc(keep.page || "")}" placeholder="예: 71"></label>
-      <button class="chip" id="qPaste" style="margin-left:auto">📋 붙여넣기</button></div>
-    <textarea id="qText" class="q-text" rows="6" placeholder="여기에 문장을 붙여넣거나 적어요">${esc(keep.text || "")}</textarea>
-    <div class="d-acts"><button class="btn" id="qBack">돌아가기</button><button class="btn primary" id="qSave">노션에 저장</button></div>
-    <h3 class="q-h">저장된 문장</h3><div id="qList" class="q-list"><p class="hint">불러오는 중…</p></div>`);
-  $("qBack").onclick = () => openDetail(b.id);
-  $("qPaste").onclick = async () => {
-    try { const t = await navigator.clipboard.readText(); if (t) { $("qText").value = ($("qText").value ? $("qText").value + "\n" : "") + t.trim(); } else toast("복사된 글자가 없어요", true); }
-    catch { toast("여기선 바로 붙여넣기가 안 돼요. 칸을 길게 눌러 붙여넣어 주세요", true); $("qText").focus(); }
+// ───────── 기록: 요약 · 문장 · 관계도 · 할말 (노션 책 페이지 본문 칸과 연동) ─────────
+const NOTE_KINDS = [["sum", "요약", "📝"], ["quote", "문장", "💬"], ["rel", "관계도", "🕸️"], ["talk", "할말", "✍️"]];
+const notesCache = {};
+const parseRel = (line) => { const m = line.match(/^(.+?)\s*[—–-]+\s*(.+?)\s*[—–-]+\s*(.+)$/); return m ? { a: m[1].trim(), r: m[2].trim(), b: m[3].trim() } : null; };
+function relGraph(lines) {
+  const rels = lines.map(parseRel).filter(Boolean);
+  if (!rels.length) return "";
+  const names = [...new Set(rels.flatMap((x) => [x.a, x.b]))];
+  const W = 320, H = Math.max(240, Math.min(360, 160 + names.length * 16)), cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 38;
+  const pos = Object.fromEntries(names.map((n, i) => { const t = (i / names.length) * Math.PI * 2 - Math.PI / 2; return [n, [cx + R * Math.cos(t), cy + R * Math.sin(t)]]; }));
+  const edges = rels.map(({ a, r, b }) => { const [x1, y1] = pos[a], [x2, y2] = pos[b], mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c9b9a6" stroke-width="1.5"/><text x="${mx}" y="${my}" class="rg-rel" text-anchor="middle" dy="4">${esc(r)}</text>`; }).join("");
+  const nodes = names.map((n) => { const [x, y] = pos[n], c = colorOf(n);
+    return `<circle cx="${x}" cy="${y}" r="17" fill="${c}"/><text x="${x}" y="${y}" text-anchor="middle" dy="5" fill="${inkOn(c)}" class="rg-ini">${esc([...n][0])}</text><text x="${x}" y="${y + 31}" text-anchor="middle" class="rg-name">${esc(n)}</text>`; }).join("");
+  return `<svg class="rel-graph" viewBox="0 0 ${W} ${H}">${edges}${nodes}</svg>`;
+}
+function openNoteForm(b, kind, keep = {}) {
+  const [, name, ic] = NOTE_KINDS.find(([k]) => k === kind);
+  const isRel = kind === "rel", isQuote = kind === "quote";
+  const field = isRel
+    ? `<div class="rel-row"><input id="nA" placeholder="인물" value="${esc(keep.a || "")}"><input id="nR" placeholder="관계 (예: 남매)" value="${esc(keep.r || "")}"><input id="nB" placeholder="인물" value="${esc(keep.b || "")}"></div>`
+    : `${isQuote ? `<div class="size-row"><label>쪽<input id="qPage" type="number" inputmode="numeric" min="1" max="3000" placeholder="예: 71"></label><button class="chip" id="qPaste" style="margin-left:auto">📋 붙여넣기</button></div>` : ""}
+       <textarea id="nText" class="q-text" rows="${kind === "talk" ? 8 : 5}" placeholder="${{ sum: "줄거리나 내용을 정리해요", quote: "문장을 붙여넣거나 적어요", talk: "하고 싶은 말을 자유롭게" }[kind]}"></textarea>`;
+  openSheet(`<div class="note-tabs">${NOTE_KINDS.map(([k, n, i]) => `<button class="${k === kind ? "on" : ""}" data-nk="${k}">${i} ${n}</button>`).join("")}</div>
+    <p class="hint" style="margin:6px 0 10px">『${esc(b.title)}』 노션 페이지의 '${ic} ${name}' 칸에 붙어요.</p>
+    ${field}
+    <div class="d-acts"><button class="btn" id="nBack">책으로</button><button class="btn primary" id="nSave">노션에 저장</button></div>
+    <h3 class="q-h">${name} 기록</h3><div id="nList" class="q-list"><p class="hint">불러오는 중…</p></div>`);
+  document.querySelectorAll("[data-nk]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.nk)));
+  $("nBack").onclick = () => openDetail(b.id);
+  if ($("qPaste")) $("qPaste").onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) $("nText").value = ($("nText").value ? $("nText").value + "\n" : "") + t.trim(); else toast("복사된 글자가 없어요", true); }
+    catch { toast("여기선 바로 붙여넣기가 안 돼요. 칸을 길게 눌러 붙여넣어 주세요", true); $("nText").focus(); }
   };
-  $("qSave").onclick = async () => {
-    // 글자 인식으로 생긴 줄바꿈은 한 문장으로 이어 붙여요 (빈 줄로 나눈 문단은 유지)
-    const text = $("qText").value.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n");
-    const page = $("qPage").value.trim();
-    if (!text) { toast("문장을 넣어 주세요", true); return; }
+  $("nSave").onclick = async () => {
+    let text, page = "";
+    if (isRel) {
+      const A = $("nA").value.trim(), Rr = $("nR").value.trim(), B = $("nB").value.trim();
+      if (!A || !B) { toast("인물 두 명을 넣어 주세요", true); return; }
+      text = `${A} — ${Rr || "관계"} — ${B}`;
+    } else {
+      text = $("nText").value.replace(/\r/g, "");
+      // 문장은 사진 글자 인식으로 생긴 줄바꿈을 한 문장으로 이어 붙여요
+      if (isQuote) text = text.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join(" ");
+      text = text.trim();
+      page = $("qPage") ? $("qPage").value.trim() : "";
+      if (!text) { toast("내용을 넣어 주세요", true); return; }
+    }
     if (isDemo()) { toast("미리보기라 저장은 안 돼요"); return; }
-    if (serverVersion < 7) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
-    $("qSave").disabled = true;
+    if (serverVersion < 8) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    $("nSave").disabled = true;
     try {
-      await api(`/books/${b.id}/quote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, text }) });
+      await api(`/books/${b.id}/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, page, text }) });
+      delete notesCache[b.id];
       toast("노션에 저장했어요");
-      openQuoteForm(b);
-    } catch (e) { $("qSave").disabled = false; toast("저장 실패: " + e.message, true); }
+      openNoteForm(b, kind, isRel ? { a: $("nA").value.trim() } : {});
+    } catch (e) { $("nSave").disabled = false; toast("저장 실패: " + e.message, true); }
   };
-  if (isDemo() || serverVersion < 7) { $("qList").innerHTML = `<p class="hint">${isDemo() ? "미리보기에서는 보이지 않아요." : "서버가 바뀌면 보여요."}</p>`; return; }
-  api(`/books/${b.id}/quotes`).then(({ quotes }) => {
-    const el = $("qList"); if (!el) return;
-    el.innerHTML = quotes.length ? quotes.slice().reverse().map((q) => `<p class="q-item">${esc(q)}</p>`).join("") : `<p class="hint">아직 저장된 문장이 없어요.</p>`;
-  }).catch((e) => { const el = $("qList"); if (el) el.innerHTML = `<p class="hint">불러오지 못했어요: ${esc(e.message)}</p>`; });
+  const show = (notes) => {
+    const el = $("nList"); if (!el) return;
+    const list = notes[kind] || [];
+    if (!list.length) { el.innerHTML = `<p class="hint">아직 기록이 없어요.</p>`; return; }
+    el.innerHTML = (isRel ? relGraph(list) : "") + list.slice().reverse().map((q) => `<p class="q-item">${esc(q)}</p>`).join("");
+  };
+  if (isDemo() || serverVersion < 8) { $("nList").innerHTML = `<p class="hint">${isDemo() ? "미리보기에서는 보이지 않아요." : "서버가 바뀌면 보여요."}</p>`; return; }
+  if (notesCache[b.id]) show(notesCache[b.id]);
+  api(`/books/${b.id}/notes`).then(({ notes }) => { notesCache[b.id] = notes; show(notes); })
+    .catch((e) => { const el = $("nList"); if (el && !notesCache[b.id]) el.innerHTML = `<p class="hint">불러오지 못했어요: ${esc(e.message)}</p>`; });
 }
 
 // ───────── 판형 직접 입력 ─────────
@@ -1753,6 +1796,7 @@ let lookTab = store.get("lookTab", "cal");
 let calMonth = null; // "YYYY-MM"
 let calSel = null;
 let heightScope = "all";
+let sumMonth = null;
 function renderRecap() {
   const view = $("recapView");
   if (!view || view.classList.contains("hidden")) return;
@@ -1786,7 +1830,7 @@ function renderCalendar(box) {
     const done = bs.some((x) => x.end === day && x.status === "완독");
     const inner = b ? (b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span class="cal-ph" style="background:${colorOf(b.title)};color:${inkOn(colorOf(b.title))}">${esc(b.title)}</span>`) : "";
     cells += `<button class="cal-cell ${b ? "has" : ""} ${day === td ? "today" : ""} ${day === calSel ? "sel" : ""}" data-day="${day}">
-      <span class="cal-d">${d}</span>${inner ? `<span class="cal-cover">${inner}</span>` : ""}${bs.length > 1 ? `<span class="cal-n">${bs.length}</span>` : ""}${done ? `<span class="cal-done">✓</span>` : ""}</button>`;
+      <span class="cal-d">${d}</span>${inner ? `<span class="cal-cover">${inner}</span>` : ""}${bs.length > 1 ? `<span class="cal-n">${bs.length}</span>` : ""}${done ? `<span class="cal-done">★</span>` : ""}</button>`;
   }
   const sel = calSel && calSel.startsWith(calMonth) ? calSel : null;
   let detail = "";
@@ -1800,7 +1844,7 @@ function renderCalendar(box) {
   }
   box.innerHTML = `<div class="cal-head"><button class="chip" id="calPrev" aria-label="이전 달">‹</button><h2>${Y}년 ${M}월</h2><button class="chip" id="calNext" aria-label="다음 달">›</button></div>
     <div class="cal-grid">${["월", "화", "수", "목", "금", "토", "일"].map((w, i) => `<div class="cal-w ${i === 6 ? "sun" : ""}">${w}</div>`).join("")}${cells}</div>
-    <p class="cal-legend">읽은 기간에 표지가 놓여요 · ✓ 다 읽은 날 · 숫자는 같은 날 읽은 책 수</p>${detail}`;
+    <p class="cal-legend">읽은 기간마다 표지가 놓여요 · ★ 다 읽은 날 · 숫자는 같은 날 읽던 책 수</p>${detail}`;
   const move = (n) => { const d = new Date(Date.UTC(Y, M - 1 + n, 1)); calMonth = d.toISOString().slice(0, 7); renderCalendar(box); };
   $("calPrev").onclick = () => move(-1); $("calNext").onclick = () => move(1);
   box.querySelectorAll("[data-day]").forEach((el) => (el.onclick = () => { calSel = el.dataset.day; renderCalendar(box); }));
@@ -1814,29 +1858,33 @@ function renderHeight(box) {
   const done = books.filter((b) => b.status === "완독" && (heightScope === "all" || String(b.end || "").startsWith(y)))
     .sort((a, b) => String(a.end || "").localeCompare(String(b.end || "")));
   const mm = done.reduce((s, b) => s + thickMM(b), 0), pages = done.reduce((s, b) => s + (b.pages || 0), 0);
-  const m = mm / 1000;
-  const label = m >= 1 ? `${m.toFixed(2)}<small>m</small>` : `${(mm / 10).toFixed(1)}<small>cm</small>`;
-  // 그림: 책상(72cm)과 나란히
-  const chartH = 300, maxMM = Math.max(1000, mm * 1.15), px = chartH / maxMM;
-  const ticks = []; const step = maxMM > 3000 ? 1000 : maxMM > 1500 ? 500 : 100;
-  for (let t = step; t < maxMM; t += step) ticks.push(t);
-  let yy = 0;
-  const stack = done.map((b) => {
-    const h = Math.max(1, thickMM(b) * px), s = parseSize(b.size), w = Math.round(((s ? s.h : 210) / 235) * 70);
-    const el = `<div class="ht-book" style="bottom:${yy.toFixed(1)}px;height:${h.toFixed(1)}px;width:${w}px;margin-left:${-w / 2}px;background:${colorOf(b.title)}" title="${esc(b.title)}"></div>`;
-    yy += h; return el;
-  }).join("");
-  box.innerHTML = `<div class="ht-top"><div><p class="ht-cap">${heightScope === "all" ? "지금까지" : y + "년에"} 쌓은 높이</p><p class="ht-big">${label}</p><p class="ht-sub">${done.length}권 · ${pages.toLocaleString()}쪽</p></div>
-      <div class="seg two"><button data-scope="year" class="${heightScope === "year" ? "on" : ""}">올해</button><button data-scope="all" class="${heightScope === "all" ? "on" : ""}">지금까지</button></div></div>
-    <div class="ht-chart" style="height:${chartH + 24}px">
-      ${ticks.map((t) => `<div class="ht-tick" style="bottom:${(t * px + 24).toFixed(0)}px"><span>${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span></div>`).join("")}
-      <div class="ht-desk" style="height:${(720 * px).toFixed(0)}px;bottom:24px"><i></i></div>
-      <div class="ht-stack" style="bottom:24px">${stack}</div>
-      ${mm ? `<div class="ht-line" style="bottom:${(mm * px + 24).toFixed(0)}px"><span>${m >= 1 ? m.toFixed(2) + "m" : (mm / 10).toFixed(1) + "cm"}</span></div>` : ""}
-      <div class="ht-floor"></div><span class="ht-desklabel">책상 72cm</span>
+  const big = mm >= 1000 ? `${(mm / 1000).toFixed(2)}<small>m</small>` : `${(mm / 10).toFixed(1)}<small>cm</small>`;
+  // 실제 비율로 쌓기: 가장 높아도 400px 안에
+  const px = mm ? Math.min(1.25, 400 / mm) : 1;
+  const stepMM = [10, 50, 100, 500, 1000].find((t) => (t * px) >= 26) || 1000;
+  const stackH = Math.round(mm * px);
+  const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  const pile = done.map((b) => {
+    const s = parseSize(b.size), t = Math.max(2, thickMM(b) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
+    const inner = b.spine && t >= 5 ? `<span class="rot" style="width:${t.toFixed(1)}px;height:${w}px"><img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)"></span>` : "";
+    return `<button class="tb-book" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${hash(b.id) % 7 - 3}px)" aria-label="${esc(b.title)}">${inner}</button>`;
+  }).reverse().join("");
+  const ticks = [];
+  for (let t = stepMM; t * px <= stackH + stepMM * px * 0.5; t += stepMM) ticks.push(t);
+  box.innerHTML = `<div class="tall">
+    <div class="tall-head">
+      <div class="tall-scope">${[["all", "지금까지"], ["year", y + "년"]].map(([k, n]) => `<button class="${k === heightScope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</div>
+      <p class="tall-big">${mm ? big : "0<small>cm</small>"}</p>
+      <p class="tall-sub">다 읽은 책 ${done.length}권을 쌓은 높이 · ${pages.toLocaleString()}쪽</p>
     </div>
-    <p class="cal-legend">두께는 쪽수로 어림한 값이에요 (1쪽 약 0.06mm + 표지 4mm).</p>`;
+    ${done.length ? `<div class="tall-stage">
+      <div class="tall-pile" style="height:${stackH}px">${pile}</div>
+      <div class="tall-ruler" style="height:${stackH}px">${ticks.map((t) => `<span style="bottom:${(t * px).toFixed(0)}px">${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span>`).join("")}</div>
+    </div><div class="tall-ground"></div>` : `<p class="empty">완독한 책이 생기면 여기에 쌓여요.</p>`}
+    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.06mm + 표지 4mm). 책을 누르면 정보가 열려요.</p>
+  </div>`;
   box.querySelectorAll("[data-scope]").forEach((el) => (el.onclick = () => { heightScope = el.dataset.scope; renderHeight(box); }));
+  box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
 }
 
 function renderSummary(box) {
@@ -1848,7 +1896,10 @@ function renderSummary(box) {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(b);
   }
-  const keys = [...groups.keys()].sort((a, b) => (a === "none" ? 1 : b === "none" ? -1 : b.localeCompare(a)));
+  const allKeys = [...groups.keys()].sort((a, b) => (a === "none" ? 1 : b === "none" ? -1 : b.localeCompare(a)));
+  if (sumMonth !== "all" && !allKeys.includes(sumMonth)) sumMonth = allKeys[0];
+  const keys = sumMonth === "all" ? allKeys : [sumMonth];
+  const chips = `<div class="month-chips">${allKeys.map((k) => `<button class="${k === sumMonth ? "on" : ""}" data-m="${k}">${k === "none" ? "날짜 없음" : `${k.slice(2, 4)}년 ${+k.slice(5, 7)}월`}</button>`).join("")}<button class="${sumMonth === "all" ? "on" : ""}" data-m="all">전체</button></div>`;
   const W = Math.min(box.clientWidth || innerWidth, 720);
   const MM = Math.min(1.05, (W * 0.5) / 230); // 가장 큰 책(약 230mm)이 화면 절반쯤
   const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
@@ -1873,7 +1924,8 @@ function renderSummary(box) {
       <ul class="recap-list">${list.map((b) => `<li><button data-open="${esc(b.id)}">${esc(b.title)}</button>${b.end ? `<span>${+b.end.slice(8, 10)}일</span>` : ""}</li>`).join("")}</ul>
     </section>`;
   }
-  box.innerHTML = html;
+  box.innerHTML = chips + html;
+  box.querySelectorAll("[data-m]").forEach((el) => (el.onclick = () => { sumMonth = el.dataset.m; renderSummary(box); }));
   box.querySelectorAll("[data-id],[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.id || el.dataset.open)));
 }
 // 결산용 눕힌 책: 판형·쪽수 그대로의 비율 (제목은 두께에 맞춰 글씨 크기 조절)
