@@ -291,6 +291,7 @@
   .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
+  .bc-top .pic[data-prop="calendar"], .srow .pic[data-prop="calendar"] { cursor: pointer; }
   .bc-top .pic svg { width: 100%; height: 100%; display: block; }
   .bc-case { background: linear-gradient(90deg, #b47b4b, #c78f5c 6%, #c48b58 94%, #ad7546); border-radius: 2px;
     box-shadow: 0 18px 24px -14px rgba(110,70,30,.45), 6px 0 18px -6px rgba(110,70,30,.25); }
@@ -610,7 +611,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01o";
+const APP_VERSION = "2026-12-01p";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -999,8 +1000,22 @@ const TABS = [["done", "다 읽은"], ["desk", "읽는 중"], ["wish", "읽고 �
 let shelfTab = store.get("shelfTab", "done");
 let shelfCounts = store.get("shelfCounts", {});
 // 책장 위 소품 (고른 순서대로 왼쪽→오른쪽)
-const TOP_PROPS = [["tplant", "화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
-let topProps = store.get("topProps", ["tplant", "wcat"]);
+const TOP_PROPS = [["calendar", "탁상 달력"], ["tplant", "화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
+if (!store.get("calAdded", false)) { if (!topProps.includes("calendar")) topProps.splice(Math.min(1, topProps.length), 0, "calendar"); store.set("topProps", topProps); store.set("calAdded", true); }
+// 탁상 달력: 오늘 날짜가 보여요
+PIC.deskcal = () => {
+  const t = today(), m = +t.slice(5, 7), d = +t.slice(8, 10);
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(t + "T00:00:00Z").getUTCDay()];
+  return `<svg viewBox="0 0 80 72">
+    <path d="M8 70 18 18h44l10 52z" fill="#d9cdbd"/><path d="M6 70h68" stroke="#b8a892" stroke-width="2"/>
+    <rect x="12" y="10" width="56" height="58" rx="3" fill="#fffdf9" stroke="#e4ddd2"/>
+    <rect x="12" y="10" width="56" height="15" rx="3" fill="#c0654e"/><rect x="12" y="20" width="56" height="5" fill="#c0654e"/>
+    <circle cx="24" cy="10" r="2.6" fill="#7b6a58"/><circle cx="56" cy="10" r="2.6" fill="#7b6a58"/>
+    <text x="40" y="21.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif">${m}월</text>
+    <text x="40" y="52" text-anchor="middle" font-size="26" font-weight="800" fill="#2b2522" font-family="sans-serif">${d}</text>
+    <text x="40" y="63" text-anchor="middle" font-size="8" fill="#8a7f72" font-family="sans-serif">${wd}요일</text></svg>`;
+};
 // 예전 배치(방 장면) 순서 번호를 칸 번호 방식으로 한 번 정리
 if (!store.get("layoutV3", false)) {
   try { const lo = store.get("localOrder", {}); for (const k of Object.keys(lo)) if (!(lo[k] >= 0 && lo[k] < 100000)) delete lo[k]; store.set("localOrder", lo); } catch {}
@@ -1032,7 +1047,7 @@ function renderShelf() {
   const list = zone[shelfTab];
   const topH = Math.round(rowH * 1.0);
   const PROP_SVG = (k) => ({
-    tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
+    calendar: [PIC.deskcal(), 0.62, 0.56], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
     house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
   })[k];
   const propHtml = (k, h) => {
@@ -1106,6 +1121,12 @@ function bindShelf(editing) {
   if ($("rowAdd")) $("rowAdd").onclick = () => setRows(nRows + 1);
   if ($("rowDel")) $("rowDel").onclick = () => setRows(Math.max(2, nRows - 1));
   if ($("propsBtn")) $("propsBtn").onclick = openProps;
+  // 탁상 달력 누르면 돌아보기 달력으로
+  $("shelf").querySelectorAll('[data-prop="calendar"]').forEach((el) => (el.onclick = () => {
+    if (editing || ignoreClick) return;
+    lookTab = "cal"; store.set("lookTab", lookTab); calMonth = today().slice(0, 7); calSel = today();
+    showTab("recap");
+  }));
   if ($("lampBtn")) $("lampBtn").onclick = () => { if (editing) return; lampOn = !lampOn; store.set("lampOn", lampOn); renderShelf(); };
   $("shelf").querySelectorAll(".room2 [data-id]").forEach((el) => {
     el.onclick = () => { if (!ignoreClick && !editing) openDetail(el.dataset.id); };
