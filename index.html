@@ -624,7 +624,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01r";
+const APP_VERSION = "2026-12-01s";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1030,6 +1030,19 @@ PIC.clock = () => {
     <line x1="35" y1="38" x2="35" y2="18" stroke="#2b2522" stroke-width="2" stroke-linecap="round" transform="rotate(${ma} 35 38)"/>
     <circle cx="35" cy="38" r="2.4" fill="#c0654e"/></svg>`;
 };
+// 늘어진 화분: 화분 위 잎에서 줄기가 화분 가장자리를 넘어 아래로 흘러내려요
+PIC.trail = (() => {
+  const leaf = (x, y, r, c) => `<path d="M${x} ${y}c-5-2-7-7-4-10 2-2 4-1 4 1 0-2 2-3 4-1 3 3 1 8-4 10z" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
+  const vine = (d, pts) => `<path d="${d}" stroke="#4f7f42" stroke-width="1.4" fill="none" stroke-linecap="round"/>` + pts.map(([x, y, r], i) => leaf(x, y, r, i % 2 ? "#6a9a55" : "#7fae63")).join("");
+  return `<svg viewBox="0 0 100 150">
+    <path d="M31 36h38l-4 26H35z" fill="#efeae2"/><path d="M29 33h42v5H29z" fill="#f6f2ec"/>
+    ${vine("M33 34C24 38 20 50 21 64 22 84 18 104 20 128", [[24,44,-40],[20,56,-60],[22,70,-30],[19,84,-60],[21,98,-30],[18,112,-60],[21,126,-20]])}
+    ${vine("M67 34C77 40 80 52 79 66 78 86 82 100 80 118", [[76,44,40],[80,58,60],[78,72,30],[81,86,60],[79,100,30],[81,114,50]])}
+    ${vine("M46 35C42 44 40 56 41 70 42 86 39 98 40 108", [[43,46,-20],[40,60,-40],[42,74,-10],[39,88,-40],[41,102,-10]])}
+    ${vine("M57 35C60 46 61 58 59 72 58 82 60 90 59 96", [[58,48,20],[61,62,40],[59,76,15],[60,90,35]])}
+    ${[[30,30,-50],[38,26,-20],[47,24,0],[56,25,15],[64,28,40],[71,32,60],[42,30,-30],[52,29,10],[60,31,30]].map(([x, y, r], i) => leaf(x, y, r, i % 3 ? "#6f9e4f" : "#86b562")).join("")}
+  </svg>`;
+})();
 // 디지털 시계
 PIC.dclock = () => {
   const n = new Date(Date.now() + 9 * 3600e3), hh = String(n.getUTCHours()).padStart(2, "0"), mm = String(n.getUTCMinutes()).padStart(2, "0");
@@ -1085,7 +1098,7 @@ function renderShelf() {
   const list = zone[shelfTab];
   const topH = Math.round(rowH * 1.0);
   const PROP_SVG = (k) => ({
-    calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.hangplant, 0.62, 0.43], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
+    calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.trail, 0.62, 0.385], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
     house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
   })[k];
   const propHtml = (k, h) => {
