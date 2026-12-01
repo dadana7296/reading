@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 8; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 9; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -157,7 +157,7 @@ function toBook(page) {
     status: p["상태"]?.status?.name || "",
     start: p["시작일"]?.date?.start || "",
     end: p["종료일"]?.date?.start || "",
-    rating: (p["평점"]?.select?.name || "").length,
+    rating: ((n) => (n.match(/★/g) || []).length + (n.includes("½") ? 0.5 : 0))(p["평점"]?.select?.name || ""),
     pages: p["전체페이지"]?.number || null,
     isbn: txt(p["ISBN"]),
     size: txt(p["판형"]),
@@ -220,8 +220,9 @@ async function updateBook(id, b, env) {
     }
   }
   if (b.rating !== undefined) {
-    const n = Math.max(0, Math.min(5, Number(b.rating) || 0));
-    props["평점"] = { select: n ? { name: "★".repeat(n) } : null };
+    // 반 개 단위 (예: 3.5 → ★★★½)
+    const n = Math.round(Math.max(0, Math.min(5, Number(b.rating) || 0)) * 2) / 2;
+    props["평점"] = { select: n ? { name: "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "") } : null };
   }
   if (b.isbn !== undefined) props["ISBN"] = rt(b.isbn);
   if (b.size !== undefined) props["판형"] = rt(b.size);

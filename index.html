@@ -482,6 +482,12 @@
   .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 22px 0 14px; background: var(--bg); border-radius: 10px; padding: 3px; }
   .seg button { border: 0; background: none; border-radius: 8px; padding: 9px 0; font-size: 14px; font-weight: 600; color: var(--sub); }
   .seg button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .rate-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 18px; }
+  .stars2 { display: flex; gap: 4px; touch-action: none; cursor: pointer; user-select: none; padding: 4px 0; }
+  .st { position: relative; display: inline-block; font-size: 30px; line-height: 1; width: 1em; }
+  .st-bg { color: #dedee0; }
+  .st-fg { position: absolute; left: 0; top: 0; overflow: hidden; color: #e8b400; white-space: nowrap; }
+  #rateSel { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 14px; background: #fff; color: var(--ink); }
   .stars { display: flex; gap: 2px; justify-content: center; margin: 6px 0 18px; }
   .stars button { border: 0; background: none; font-size: 26px; color: #dedee0; padding: 0 3px; }
   .stars button.on { color: var(--ink); }
@@ -568,7 +574,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01h";
+const APP_VERSION = "2026-12-01i";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1364,7 +1370,8 @@ function openDetail(id) {
     </div>
     <div class="seg">${STATUSES.map((st) => `<button data-st="${st}" class="${b.status === st ? "on" : ""}">${st}</button>`).join("")}</div>
     <div class="seg three">${["전면", "책등", "눕힘"].map((m) => `<button data-disp="${m}" class="${displayOf(b) === m ? "on" : ""}">${{ 전면: "표지 보이게", 책등: "책등 보이게", 눕힘: "눕히기" }[m]}</button>`).join("")}</div>
-    <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" class="${n <= (b.rating || 0) ? "on" : ""}" aria-label="별 ${n}개">★</button>`).join("")}</div>
+    <div class="rate-row"><div class="stars2" id="stars" role="slider" aria-label="별점" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${b.rating || 0}">${starsHtml(b.rating || 0)}</div>
+      <select id="rateSel" aria-label="별점 고르기">${[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => `<option value="${v}" ${v === (b.rating || 0) ? "selected" : ""}>${v ? v.toFixed(1) : "없음"}</option>`).join("")}</select></div>
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
@@ -1377,9 +1384,7 @@ function openDetail(id) {
   `);
   document.querySelectorAll(".seg button[data-st]").forEach((el) => (el.onclick = () => changeBook(b, { status: el.dataset.st })));
   document.querySelectorAll(".seg button[data-disp]").forEach((el) => (el.onclick = () => changeDisplay(b, el.dataset.disp)));
-  document.querySelectorAll(".stars button").forEach((el) => (el.onclick = () => {
-    const n = +el.dataset.r; changeBook(b, { rating: n === b.rating ? 0 : n });
-  }));
+  bindStars(b);
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
@@ -1488,6 +1493,36 @@ function openNoteForm(b, kind, keep = {}) {
   if (notesCache[b.id]) show(notesCache[b.id]);
   api(`/books/${b.id}/notes`).then(({ notes }) => { notesCache[b.id] = notes; show(notes); })
     .catch((e) => { const el = $("nList"); if (el && !notesCache[b.id]) el.innerHTML = `<p class="hint">불러오지 못했어요: ${esc(e.message)}</p>`; });
+}
+
+// ───────── 별점: 끌거나 눌러서 반 개 단위, 또는 목록에서 고르기 ─────────
+function starsHtml(v) {
+  return [1, 2, 3, 4, 5].map((n) => { const f = v >= n ? 100 : v >= n - 0.5 ? 50 : 0;
+    return `<span class="st"><span class="st-bg">★</span><span class="st-fg" style="width:${f}%">★</span></span>`; }).join("");
+}
+let rateTimer = null;
+function bindStars(b) {
+  const box = $("stars"), sel = $("rateSel");
+  let cur = b.rating || 0, dragging = false, startV = cur;
+  const show = (v) => { box.innerHTML = starsHtml(v); box.setAttribute("aria-valuenow", v); sel.value = String(v); };
+  const valAt = (x) => { const r = box.getBoundingClientRect(); const v = Math.ceil(((x - r.left) / r.width) * 10) / 2; return Math.max(0.5, Math.min(5, v)); };
+  const save = (v) => {
+    cur = v; show(v);
+    clearTimeout(rateTimer);
+    rateTimer = setTimeout(async () => {
+      const prev = b.rating || 0; if (v === prev) return;
+      if (isDemo()) { replaceBook({ ...b, rating: v }); b.rating = v; return; }
+      try {
+        const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rating: v }) });
+        b.rating = book.rating; replaceBook(book); toast(`별점 ${v ? v.toFixed(1) : "없음"} 저장했어요`);
+      } catch (e) { show(prev); toast("저장 실패: " + e.message, true); }
+    }, 600);
+  };
+  box.addEventListener("pointerdown", (e) => { dragging = true; startV = cur; box.setPointerCapture(e.pointerId); show(valAt(e.clientX)); e.preventDefault(); });
+  box.addEventListener("pointermove", (e) => { if (dragging) show(valAt(e.clientX)); });
+  box.addEventListener("pointerup", (e) => { if (!dragging) return; dragging = false; let v = valAt(e.clientX); if (v === startV && v === cur) v = 0; save(v); });
+  box.addEventListener("pointercancel", () => { dragging = false; show(cur); });
+  sel.onchange = () => save(+sel.value);
 }
 
 // ───────── 판형 직접 입력 ─────────
