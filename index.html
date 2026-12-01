@@ -368,6 +368,14 @@
   .recap-list li:first-child { border-top: 0; }
   .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
   .recap-list span { color: var(--sub); flex: none; }
+  .q-help { background: #f6f3ee; border-radius: 10px; padding: 8px 12px; margin: 8px 0 12px; font-size: 13px; color: var(--sub); }
+  .q-help summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .q-help ol { margin: 6px 0 2px; padding-left: 18px; line-height: 1.6; }
+  .q-text { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 15px; line-height: 1.6; color: var(--ink); background: var(--paper); resize: vertical; margin-bottom: 12px; }
+  .q-h { font-size: 14px; margin: 18px 0 6px; }
+  .q-list { max-height: 260px; overflow: auto; }
+  .q-item { margin: 0; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .q-item:first-child { border-top: 0; }
   .size-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
   .size-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; color: var(--sub); font-size: 14px; }
   .size-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
@@ -547,7 +555,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01d";
+const APP_VERSION = "2026-12-01e";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1348,6 +1356,7 @@ function openDetail(id) {
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
+      <button class="btn wide primary" id="addQuote">✏️ 인상 깊은 문장 추가</button>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
@@ -1360,6 +1369,7 @@ function openDetail(id) {
   }));
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
+  $("addQuote").onclick = () => openQuoteForm(b);
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
 }
@@ -1395,6 +1405,45 @@ async function changeBook(b, patch) {
     if ($("sheetBg")) openDetail(prev.id);
     toast("노션 저장 실패: " + e.message, true);
   }
+}
+
+// ───────── 인상 깊은 문장 (사진 글자 인식 → 복사 → 붙여넣기) ─────────
+function openQuoteForm(b, keep = {}) {
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">인상 깊은 문장</h2>
+    <p class="hint" style="margin-top:0">『${esc(b.title)}』 노션 페이지의 '💬 인상 깊은 문장' 아래에 붙어요.</p>
+    <details class="q-help"><summary>사진에서 문장 가져오는 법</summary>
+      <ol><li>갤럭시 카메라로 책 페이지를 비추거나, 찍은 사진을 갤러리에서 열어요.</li>
+      <li>화면의 <b>T</b>(텍스트 인식) 버튼을 누르고, 원하는 문장을 길게 눌러 골라 <b>복사</b>해요.</li>
+      <li>여기로 돌아와 아래 칸에 붙여넣어요.</li></ol></details>
+    <div class="size-row"><label>쪽<input id="qPage" type="number" inputmode="numeric" min="1" max="3000" value="${esc(keep.page || "")}" placeholder="예: 71"></label>
+      <button class="chip" id="qPaste" style="margin-left:auto">📋 붙여넣기</button></div>
+    <textarea id="qText" class="q-text" rows="6" placeholder="여기에 문장을 붙여넣거나 적어요">${esc(keep.text || "")}</textarea>
+    <div class="d-acts"><button class="btn" id="qBack">돌아가기</button><button class="btn primary" id="qSave">노션에 저장</button></div>
+    <h3 class="q-h">저장된 문장</h3><div id="qList" class="q-list"><p class="hint">불러오는 중…</p></div>`);
+  $("qBack").onclick = () => openDetail(b.id);
+  $("qPaste").onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { $("qText").value = ($("qText").value ? $("qText").value + "\n" : "") + t.trim(); } else toast("복사된 글자가 없어요", true); }
+    catch { toast("여기선 바로 붙여넣기가 안 돼요. 칸을 길게 눌러 붙여넣어 주세요", true); $("qText").focus(); }
+  };
+  $("qSave").onclick = async () => {
+    // 글자 인식으로 생긴 줄바꿈은 한 문장으로 이어 붙여요 (빈 줄로 나눈 문단은 유지)
+    const text = $("qText").value.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join("\n");
+    const page = $("qPage").value.trim();
+    if (!text) { toast("문장을 넣어 주세요", true); return; }
+    if (isDemo()) { toast("미리보기라 저장은 안 돼요"); return; }
+    if (serverVersion < 7) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    $("qSave").disabled = true;
+    try {
+      await api(`/books/${b.id}/quote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, text }) });
+      toast("노션에 저장했어요");
+      openQuoteForm(b);
+    } catch (e) { $("qSave").disabled = false; toast("저장 실패: " + e.message, true); }
+  };
+  if (isDemo() || serverVersion < 7) { $("qList").innerHTML = `<p class="hint">${isDemo() ? "미리보기에서는 보이지 않아요." : "서버가 바뀌면 보여요."}</p>`; return; }
+  api(`/books/${b.id}/quotes`).then(({ quotes }) => {
+    const el = $("qList"); if (!el) return;
+    el.innerHTML = quotes.length ? quotes.slice().reverse().map((q) => `<p class="q-item">${esc(q)}</p>`).join("") : `<p class="hint">아직 저장된 문장이 없어요.</p>`;
+  }).catch((e) => { const el = $("qList"); if (el) el.innerHTML = `<p class="hint">불러오지 못했어요: ${esc(e.message)}</p>`; });
 }
 
 // ───────── 판형 직접 입력 ─────────

@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 6; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 7; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -35,6 +35,8 @@ export default {
         if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
         if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
         if (req.method === "POST" && parts.length === 2 && parts[1] === "order") return json(await saveOrder(await req.json(), env));
+        if (req.method === "POST" && parts.length === 3 && parts[2] === "quote") return json(await addQuote(parts[1], await req.json(), env));
+        if (req.method === "GET" && parts.length === 3 && parts[2] === "quotes") return json(await listQuotes(parts[1], env));
         if (req.method === "POST" && parts.length === 3 && parts[2] === "image") {
           return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env));
         }
@@ -283,4 +285,58 @@ async function uploadImage(id, kind, req, env) {
   props["표지"] = { files: [await sendFile(env, blob, `cover.${ext}`, contentType)] };
   const updated = await notion(env, "pages/" + id, "PATCH", { properties: props });
   return { book: toBook(updated) };
+}
+
+
+// ───────── 인상 깊은 문장: 책 페이지 본문의 "💬 인상 깊은 문장" 아래에 붙여요 ─────────
+const blockText = (b) => { const v = b[b.type]; return v && v.rich_text ? v.rich_text.map((t) => t.plain_text).join("") : ""; };
+async function pageBlocks(id, env) {
+  const all = []; let cursor;
+  do {
+    const r = await notion(env, `blocks/${id}/children?page_size=100${cursor ? "&start_cursor=" + cursor : ""}`);
+    all.push(...r.results); cursor = r.has_more ? r.next_cursor : null;
+  } while (cursor && all.length < 500);
+  return all;
+}
+function quoteSection(blocks) {
+  const h = blocks.findIndex((b) => blockText(b).includes("인상 깊은 문장"));
+  if (h < 0) return null;
+  let end = blocks.findIndex((b, i) => i > h && (b.type === "divider" || /^heading_/.test(b.type) || blockText(b).includes("서평")));
+  if (end < 0) end = blocks.length;
+  return { h, end };
+}
+async function addQuote(id, q, env) {
+  const text = String(q.text || "").trim();
+  if (!text) throw new Error("문장이 비어 있어요");
+  const page = String(q.page || "").replace(/[^0-9]/g, "");
+  const line = (page ? page + "p " : "") + text;
+  const chunks = []; for (let i = 0; i < line.length; i += 1900) chunks.push({ type: "text", text: { content: line.slice(i, i + 1900) } });
+  const para = { object: "block", type: "paragraph", paragraph: { rich_text: chunks } };
+  const blocks = await pageBlocks(id, env);
+  const sec = quoteSection(blocks);
+  if (!sec) {
+    // 문장 칸이 없는 페이지: 맨 아래에 새로 만들어요
+    await notion(env, `blocks/${id}/children`, "PATCH", { children: [
+      { object: "block", type: "divider", divider: {} },
+      { object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content: "💬 인상 깊은 문장" } }] } },
+      para,
+    ] });
+    return { ok: true };
+  }
+  // 섹션 안의 마지막 내용 뒤 (빈 줄은 건너뜀). 빈 줄 하나가 있으면 그 자리를 채워요
+  let last = sec.h;
+  for (let i = sec.h + 1; i < sec.end; i++) if (blockText(blocks[i]).trim()) last = i;
+  const empty = blocks.slice(last + 1, sec.end).find((b) => b.type === "paragraph" && !blockText(b).trim());
+  if (empty && last === sec.h) {
+    await notion(env, `blocks/${empty.id}`, "PATCH", { paragraph: { rich_text: chunks } });
+  } else {
+    await notion(env, `blocks/${id}/children`, "PATCH", { children: [para], after: blocks[last].id });
+  }
+  return { ok: true };
+}
+async function listQuotes(id, env) {
+  const blocks = await pageBlocks(id, env);
+  const sec = quoteSection(blocks);
+  if (!sec) return { quotes: [] };
+  return { quotes: blocks.slice(sec.h + 1, sec.end).map(blockText).filter((t) => t.trim()) };
 }
