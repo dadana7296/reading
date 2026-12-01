@@ -291,6 +291,10 @@
   .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 6; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
+  .cp-img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .cp-acryl { display: block; width: 100%; height: 100%; padding: 6%; box-sizing: border-box; background: rgba(255,255,255,.75); border: 1.5px solid #dfe7ec; border-radius: 10px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.6), 0 2px 4px rgba(0,0,0,.12); }
+  .cp-acryl .cp-img { border-radius: 4px; object-fit: cover; }
+  .cp-thumb { width: 22px; height: 22px; object-fit: contain; margin-right: 4px; vertical-align: middle; }
   .rs-h { position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: #2c4a78; box-shadow: 0 1px 3px rgba(0,0,0,.3); z-index: 9; touch-action: none; cursor: nesw-resize; }
   .rs-h::before { content: "⤢"; position: absolute; inset: 0; color: #fff; font-size: 13px; line-height: 20px; text-align: center; font-style: normal; }
   .room2.editing .pic.prop { overflow: visible; }
@@ -643,7 +647,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01z";
+const APP_VERSION = "2026-12-02a";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1032,6 +1036,10 @@ const TABS = [["done", "다 읽은"], ["desk", "읽는 중"], ["wish", "읽고 �
 let shelfTab = store.get("shelfTab", "done");
 let shelfCounts = store.get("shelfCounts", {});
 // 책장 위 소품 (고른 순서대로 왼쪽→오른쪽)
+// 내 사진 소품 (기기에 저장)
+let customProps = store.get("customProps", []);
+const allProps = () => [...TOP_PROPS, ...customProps.map((c) => ["u:" + c.id, c.name])];
+const customOf = (k) => (k.startsWith("u:") ? customProps.find((c) => c.id === k.slice(2)) : null);
 const TOP_PROPS = [["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
 let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
 if (!store.get("standAdded", false)) { if (!topProps.includes("stand")) topProps.splice(Math.min(2, topProps.length), 0, "stand"); store.set("topProps", topProps); store.set("standAdded", true); }
@@ -1204,7 +1212,7 @@ function renderShelf() {
   // 탭의 책들을 순서 번호(천의 자리 = 칸)와 놓은 가로 위치대로 칸에 채워요
   const list = zone[shelfTab];
   const topH = Math.round(rowH * 1.0);
-  const PROP_SVG = (k) => ({
+  const PROP_SVG = (k) => customOf(k) ? (() => { const c = customOf(k); return [c.transparent ? `<img class="cp-img" src="${c.data}" alt="">` : `<span class="cp-acryl"><img class="cp-img" src="${c.data}" alt=""></span>`, c.aspect * (c.transparent ? 0.9 : 0.86), 0.9, true]; })() : ({
     stand: [PIC.stand(books.find((x) => x.status === "읽는 중") ? colorOf(books.filter((x) => x.status === "읽는 중").sort((a, b) => String(b.start || "").localeCompare(String(a.start || "")))[0].title) : "#b9734f"), 0.95, 0.76],
     poodle: [PIC.poodle, 0.6, 0.85],
     calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.trail, 0.62, 0.385], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
@@ -1214,15 +1222,15 @@ function renderShelf() {
   const propHtml = (k, h) => {
     const P0 = PROP_SVG(k); if (!P0) return "";
     h = Math.round(h * (propScale[k] || 1));
-    const T = k === "hang" ? { svg: P0[0], aspect: P0[1] / P0[2] } : tightProp(k, P0[0]);
+    const T = k === "hang" || P0[3] ? { svg: P0[0], aspect: P0[1] / P0[2] } : tightProp(k, P0[0]);
     const svg = T.svg, hr = P0[2], wr = k === "hang" ? P0[1] : hr * T.aspect;
     const handle = editingNow ? `<i class="rs-h" data-rs="${k}" aria-label="크기 조절"></i>` : "";
     // 늘어진 화분: 화분만 자리를 차지하고 줄기는 아래로 흘러내려요
     if (k === "hang") return `<span class="pic prop topprop hangprop" data-prop="hang" style="width:${Math.round(h * wr)}px;height:${Math.round(h * hr)}px"><span class="hang-full" style="height:${Math.round(h * wr * 1.5)}px">${svg}</span>${handle}</span>`;
     return `<span class="pic prop topprop ${k === "lamp" ? "lampbtn" : ""}" data-prop="${k}" ${k === "lamp" ? 'id="lampBtn" role="button" aria-label="조명 켜고 끄기"' : ""} style="width:${Math.round(h * wr)}px;height:${Math.round(h * hr)}px">${svg}${handle}</span>`;
   };
-  const propW = (k, h) => { const P0 = PROP_SVG(k); h = h * (propScale[k] || 1); return Math.round(k === "hang" ? h * P0[1] : h * P0[2] * tightProp(k, P0[0]).aspect); };
-  const selected = topProps.filter((k) => TOP_PROPS.some(([x]) => x === k));
+  const propW = (k, h) => { const P0 = PROP_SVG(k); h = h * (propScale[k] || 1); return Math.round(k === "hang" || P0[3] ? h * P0[1] : h * P0[2] * tightProp(k, P0[0]).aspect); };
+  const selected = topProps.filter((k) => allProps().some(([x]) => x === k));
   // 쌓기: 다른 소품이나 책 위에 얹은 소품 (on = 아래 물건)
   const targetExists = (key) => (key.startsWith("p:") ? selected.includes(key.slice(2)) : books.some((x) => x.id === key));
   const isStacked = (k) => propPos[k] && propPos[k].on && targetExists(propPos[k].on) && propPos[k].on !== "p:" + k;
@@ -1254,9 +1262,9 @@ function renderShelf() {
     if (cur.length && L + it.w > usable) { shelves.push([]); cur = shelves.at(-1); used = 0; const wx = wantX(it); L = wx != null && wx + it.w <= usable ? wx : 0; }
     it.l = L; used = L + it.w; cur.push(it);
   }
-  const minRows = Math.max(3, shelfCounts[shelfTab] || 0);
+  const minRows = Math.max(5, shelfCounts[shelfTab] || 0);
   while (shelves.length < minRows) shelves.push([]);
-  const lastEmpty = shelves.length > 3 && shelves.at(-1).length === 0;
+  const lastEmpty = shelves.length > 5 && shelves.at(-1).length === 0;
 
   // 책장 위가 넘치면 소품을 같이 줄여서 다 보이게
   const topTotal = tops.reduce((s2, k) => s2 + propW(k, topH) + 6, 0);
@@ -1302,7 +1310,7 @@ function bindShelf(editing) {
   const nRows = $("shelf").querySelectorAll(".room2 .srow").length;
   const setRows = (n) => { shelfCounts[shelfTab] = n; store.set("shelfCounts", shelfCounts); renderShelf(); };
   if ($("rowAdd")) $("rowAdd").onclick = () => setRows(nRows + 1);
-  if ($("rowDel")) $("rowDel").onclick = () => setRows(Math.max(3, nRows - 1));
+  if ($("rowDel")) $("rowDel").onclick = () => setRows(Math.max(5, nRows - 1));
   if ($("propsBtn")) $("propsBtn").onclick = openProps;
   // 독서대 누르면 읽는 중인 책으로 (여러 권이면 목록의 '읽는 중')
   $("shelf").querySelectorAll('[data-prop="stand"]').forEach((el) => (el.onclick = () => {
@@ -1371,17 +1379,60 @@ function openProps() {
   const on = (k) => topProps.includes(k);
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책장 위 소품</h2>
     <p class="props-tip">누른 순서대로 책장 위 왼쪽부터 놓여요. '옮기기'로 칸 안에도 둘 수 있어요.</p>
-    <div class="props-grid">${TOP_PROPS.map(([k, name]) => `<button class="prop-chip ${on(k) ? "on" : ""}" data-k="${k}" aria-pressed="${on(k)}">${name}<span>${on(k) ? topProps.indexOf(k) + 1 + "번째" : ""}</span></button>`).join("")}</div>
+    <div class="props-grid">${allProps().map(([k, name]) => `<button class="prop-chip ${on(k) ? "on" : ""}" data-k="${k}" aria-pressed="${on(k)}">${customOf(k) ? `<img class="cp-thumb" src="${customOf(k).data}" alt="">` : ""}${esc(name)}<span>${on(k) ? topProps.indexOf(k) + 1 + "번째" : ""}</span></button>`).join("")}</div>
+    <h3 class="q-h" style="margin-top:18px">내 사진 소품</h3>
+    <p class="props-tip" style="margin-top:0">배경이 투명한 PNG는 그대로 서 있고, 배경이 있는 사진은 아크릴 스탠드처럼 테두리를 둘러요. 이 기기에만 저장돼요.</p>
+    <div class="props-all"><button class="chip" id="cpAdd">＋ 사진 올리기</button>${customProps.length ? `<button class="chip" id="cpDel">사진 소품 지우기</button>` : ""}</div>
     <div class="props-all"><button class="chip" id="propsNone">모두 빼기</button></div>
-    ${topProps.length ? `<h3 class="q-h" style="margin-top:20px">크기</h3><div class="size-list">${topProps.filter((k) => TOP_PROPS.some(([x]) => x === k)).map((k) => { const sc = propScale[k] || 1;
-      return `<div class="size-item"><span>${TOP_PROPS.find(([x]) => x === k)[1]}</span><button class="chip" data-sz="${k}" data-d="-1" ${sc <= 0.4 ? "disabled" : ""}>−</button><b>${Math.round(sc * 100)}%</b><button class="chip" data-sz="${k}" data-d="1" ${sc >= 2 ? "disabled" : ""}>＋</button></div>`; }).join("")}</div>` : ""}`);
+    ${topProps.length ? `<h3 class="q-h" style="margin-top:20px">크기</h3><div class="size-list">${topProps.filter((k) => allProps().some(([x]) => x === k)).map((k) => { const sc = propScale[k] || 1;
+      return `<div class="size-item"><span>${esc(allProps().find(([x]) => x === k)[1])}</span><button class="chip" data-sz="${k}" data-d="-1" ${sc <= 0.4 ? "disabled" : ""}>−</button><b>${Math.round(sc * 100)}%</b><button class="chip" data-sz="${k}" data-d="1" ${sc >= 2 ? "disabled" : ""}>＋</button></div>`; }).join("")}</div>` : ""}`);
   const save = () => { store.set("topProps", topProps); renderShelf(); openProps(); };
   document.querySelectorAll(".prop-chip").forEach((b) => (b.onclick = () => { const k = b.dataset.k; topProps = on(k) ? topProps.filter((x) => x !== k) : [...topProps, k]; save(); }));
   $("propsNone").onclick = () => { topProps = []; save(); };
+  $("cpAdd").onclick = () => {
+    const inp = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { await addCustomProp(f); openProps(); renderShelf(); } catch (e) { toast("사진을 넣지 못했어요: " + e.message, true); } };
+    inp.click();
+  };
+  if ($("cpDel")) $("cpDel").onclick = () => {
+    openSheet(`<h2 style="margin:0 0 8px;font-size:18px">지울 사진 소품</h2><div class="props-grid">${customProps.map((c) => `<button class="prop-chip" data-cd="${c.id}"><img class="cp-thumb" src="${c.data}" alt="">${esc(c.name)}<span>지우기</span></button>`).join("")}</div><div class="props-all"><button class="chip" id="cdBack">돌아가기</button></div>`);
+    document.querySelectorAll("[data-cd]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.cd; customProps = customProps.filter((c) => c.id !== id); topProps = topProps.filter((k) => k !== "u:" + id);
+      store.set("customProps", customProps); store.set("topProps", topProps); renderShelf(); openProps();
+    }));
+    $("cdBack").onclick = openProps;
+  };
   document.querySelectorAll("[data-sz]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.sz; const v = Math.round(Math.min(2, Math.max(0.4, (propScale[k] || 1) + 0.1 * +b.dataset.d)) * 10) / 10;
     propScale[k] = v; store.set("propScale", propScale); renderShelf(); openProps();
   }));
+}
+
+// 사진을 줄여서(긴 쪽 360px) 저장. 투명한 부분이 있으면 PNG로, 없으면 JPEG + 아크릴 테두리
+async function addCustomProp(file) {
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("이미지를 읽을 수 없어요")); im.src = url; });
+  const k = Math.min(1, 360 / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+  const cv = Object.assign(document.createElement("canvas"), { width: w, height: h }), cx = cv.getContext("2d");
+  cx.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+  // 투명 여부 + 투명한 가장자리 잘라내기
+  const px = cx.getImageData(0, 0, w, h).data;
+  let transparent = false, x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = px[(y * w + x) * 4 + 3]; if (a < 250) transparent = true; if (a > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  let out = cv;
+  if (transparent && x1 > x0 && y1 > y0) {
+    out = Object.assign(document.createElement("canvas"), { width: x1 - x0 + 1, height: y1 - y0 + 1 });
+    out.getContext("2d").drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  }
+  const data = transparent ? out.toDataURL("image/png") : out.toDataURL("image/jpeg", 0.85);
+  const id = Date.now().toString(36);
+  const name = (file.name || "내 사진").replace(/\.[^.]+$/, "").slice(0, 12) || "내 사진";
+  customProps.push({ id, name, data, transparent, aspect: out.width / out.height });
+  try { store.set("customProps", customProps); } catch { customProps.pop(); throw new Error("저장 공간이 부족해요. 다른 사진 소품을 지워 주세요"); }
+  if (JSON.stringify(customProps).length > 4.5e6) { customProps.pop(); store.set("customProps", customProps); throw new Error("저장 공간이 부족해요. 다른 사진 소품을 지워 주세요"); }
+  topProps = [...topProps, "u:" + id]; store.set("topProps", topProps);
+  toast("책장 위에 놓았어요. '옮기기'로 옮기거나 크기를 바꿀 수 있어요");
 }
 
 // ───────── 끌어서 옮기기 ("옮기기"를 켰을 때만) ─────────
