@@ -760,7 +760,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-03d";
+const APP_VERSION = "2026-12-03e";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -2830,7 +2830,8 @@ const cleanPub = (s) => String(s || "").replace(/^\s*(\((도서출판|주|사|�
 
 async function addBook(r, status, el) {
   const payload = { title: r.title, author: cleanName(r.author), translator: cleanName(r.translator), publisher: cleanPub(r.publisher),
-    isbn: r.isbn, pages: r.pages, size: r.size, status, ...(r.genre ? { genre: r.genre } : {}) };
+    isbn: r.isbn, pages: r.pages, size: r.size, status, ...(r.genre ? { genre: r.genre } : {}),
+    ...(/^8\d2/.test(r.kdc || "") ? { subgenre: "대본집" } : {}) }; // 희곡으로 분류된 책은 대본집으로
   const web = r.form ? r.form === "웹소설" : $("asWeb") && $("asWeb").checked;
   if (r.form) payload.form = r.form;
   else if (web) payload.form = "웹소설";
@@ -3138,7 +3139,7 @@ function renderList() {
 
 // ───────── 장르: 대분류(픽션·논픽션·시)는 자동, 세부 장르는 직접 ─────────
 const GENRES = ["픽션", "논픽션", "시"];
-const SUB_BASE = { 픽션: ["일반", "추미스", "공포", "SF", "판타지", "로맨스", "로판", "현판", "무협", "BL"], 논픽션: ["사회", "에세이", "인문", "역사", "과학", "경제경영", "자기계발", "여행"], 시: [] };
+const SUB_BASE = { 픽션: ["일반", "추미스", "공포", "SF", "판타지", "로맨스", "로판", "현판", "무협", "BL", "대본집"], 논픽션: ["사회", "에세이", "인문", "역사", "과학", "경제경영", "자기계발", "여행"], 시: [] };
 const GENRE_COLOR = { 픽션: "#9b3b2f", 논픽션: "#3f5f86", 시: "#b7793a", 미분류: "#9a948b" };
 // 예전 '카테고리' 칸만 있는 책도 통계에 들어가게 (장르 칸이 비었을 때만)
 const genreOf = (b) => b.genre || (b.category === "소설" ? "픽션" : b.category === "시" ? "시" : b.category ? "논픽션" : "");
