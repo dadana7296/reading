@@ -9,12 +9,12 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 10; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 11; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type,X-App-Token,X-File-Name",
 };
 
@@ -30,11 +30,14 @@ export default {
 
       if (req.method === "GET" && parts[0] === "ping") return json({ ok: true, version: SERVER_VERSION });
       if (req.method === "GET" && parts[0] === "search") return json(await search(url, env));
+      if (parts[0] === "blocks" && req.method === "DELETE" && parts.length === 2) { await notion(env, "blocks/" + parts[1], "DELETE"); return json({ ok: true }); }
       if (parts[0] === "books") {
         if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
         if (req.method === "GET" && parts.length === 2 && parts[1] === "options") return json(await listOptions(env));
         if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
         if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
+        // 지우기: 노션 휴지통으로 옮겨요 (노션에서 되살릴 수 있어요)
+        if (req.method === "DELETE" && parts.length === 2) { await notion(env, "pages/" + parts[1], "PATCH", { archived: true }); return json({ ok: true }); }
         if (req.method === "POST" && parts.length === 2 && parts[1] === "order") return json(await saveOrder(await req.json(), env));
         if (req.method === "POST" && parts.length === 3 && (parts[2] === "note" || parts[2] === "quote")) return json(await addNote(parts[1], await req.json(), env));
         if (req.method === "GET" && parts.length === 3 && parts[2] === "notes") return json(await listNotes(parts[1], env));
@@ -378,7 +381,7 @@ async function listNotes(id, env) {
   const notes = {};
   for (const k of Object.keys(NOTE_KINDS)) {
     const sec = secs[k];
-    notes[k] = sec ? blocks.slice(sec.h + 1, sec.end).map(blockText).filter((t) => t.trim()) : [];
+    notes[k] = sec ? blocks.slice(sec.h + 1, sec.end).map((b) => ({ id: b.id, text: blockText(b) })).filter((x) => x.text.trim()) : [];
   }
   return { notes };
 }

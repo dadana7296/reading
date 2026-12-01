@@ -369,6 +369,12 @@
   .recap-list li:first-child { border-top: 0; }
   .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
   .recap-list span { color: var(--sub); flex: none; }
+  .del-link { display: block; margin: 10px auto 0; border: 0; background: none; color: #b5483a; font: inherit; font-size: 13px; text-decoration: underline; }
+  .btn.danger { background: #b5483a; border-color: #b5483a; color: #fff; }
+  .q-del { display: flex; gap: 8px; align-items: flex-start; }
+  .q-del p { margin: 0; flex: 1; white-space: pre-wrap; }
+  .q-x { flex: none; border: 0; background: none; color: #b8b0a6; font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 8px; }
+  .q-x.sure { background: #b5483a; color: #fff; }
   .if-group { background: #fbf8f2; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
   .if-group h3 { margin: 2px 0 6px; font-size: 14px; }
   .if-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
@@ -580,7 +586,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01j";
+const APP_VERSION = "2026-12-01k";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1387,7 +1393,8 @@ function openDetail(id) {
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
-    <p class="d-note">상태를 바꾸면 노션에 날짜도 같이 남아요.<br>책을 지우려면 노션에서 직접 지워주세요.</p>
+    <p class="d-note">상태를 바꾸면 노션에 날짜도 같이 남아요.</p>
+    <button class="del-link" id="delBook">이 책 지우기</button>
   `);
   document.querySelectorAll(".seg button[data-st]").forEach((el) => (el.onclick = () => changeBook(b, { status: el.dataset.st })));
   document.querySelectorAll(".seg button[data-disp]").forEach((el) => (el.onclick = () => changeDisplay(b, el.dataset.disp)));
@@ -1395,6 +1402,7 @@ function openDetail(id) {
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
   $("editInfo").onclick = () => openInfoForm(b);
+  $("delBook").onclick = () => confirmDeleteBook(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
@@ -1495,7 +1503,19 @@ function openNoteForm(b, kind, keep = {}) {
     const el = $("nList"); if (!el) return;
     const list = notes[kind] || [];
     if (!list.length) { el.innerHTML = `<p class="hint">아직 기록이 없어요.</p>`; return; }
-    el.innerHTML = (isRel ? relGraph(list) : "") + list.slice().reverse().map((q) => `<p class="q-item">${esc(q)}</p>`).join("");
+    const texts = list.map((x) => (typeof x === "string" ? x : x.text));
+    el.innerHTML = (isRel ? relGraph(texts) : "") + list.slice().reverse().map((x) => typeof x === "string"
+      ? `<p class="q-item">${esc(x)}</p>`
+      : `<div class="q-item q-del"><p>${esc(x.text)}</p><button class="q-x" data-del="${esc(x.id)}" aria-label="지우기">✕</button></div>`).join("");
+    el.querySelectorAll("[data-del]").forEach((btn) => (btn.onclick = async () => {
+      // 한 번 누르면 확인, 한 번 더 누르면 지워요
+      if (!btn.classList.contains("sure")) { el.querySelectorAll(".q-x.sure").forEach((o) => { o.classList.remove("sure"); o.textContent = "✕"; }); btn.classList.add("sure"); btn.textContent = "지우기"; return; }
+      btn.disabled = true;
+      try {
+        await api("/blocks/" + btn.dataset.del, { method: "DELETE" });
+        notes[kind] = list.filter((x) => x.id !== btn.dataset.del); notesCache[b.id] = notes; show(notes); toast("지웠어요 (노션 휴지통에서 되살릴 수 있어요)");
+      } catch (e) { btn.disabled = false; toast("지우기 실패: " + e.message, true); }
+    }));
   };
   if (isDemo() || serverVersion < 8) { $("nList").innerHTML = `<p class="hint">${isDemo() ? "미리보기에서는 보이지 않아요." : "서버가 바뀌면 보여요."}</p>`; return; }
   if (notesCache[b.id]) show(notesCache[b.id]);
@@ -1576,6 +1596,24 @@ async function openInfoForm(b) {
       const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
       replaceBook(book); optionsCache = null; toast("노션에 저장했어요"); openDetail(book.id);
     } catch (e) { $("ifSave").disabled = false; toast("저장 실패: " + e.message, true); }
+  };
+}
+
+// ───────── 책 지우기 (노션 휴지통으로) ─────────
+function confirmDeleteBook(b) {
+  openSheet(`<h2 style="margin:0 0 8px;font-size:18px">『${esc(b.title)}』을 지울까요?</h2>
+    <p class="hint">노션에서도 휴지통으로 옮겨져요. 기록(요약·문장·관계도·할말)도 책 페이지와 함께 옮겨져요. 노션 휴지통에서 되살릴 수 있어요.</p>
+    <div class="d-acts"><button class="btn" id="dNo">취소</button><button class="btn danger" id="dYes">지우기</button></div>`);
+  $("dNo").onclick = () => openDetail(b.id);
+  $("dYes").onclick = async () => {
+    if (isDemo()) { books = books.filter((x) => x.id !== b.id); store.set("demoBooks", books); closeSheet(); renderShelf(); toast("미리보기에서 지웠어요"); return; }
+    if (serverVersion < 11) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    $("dYes").disabled = true;
+    try {
+      await api("/books/" + b.id, { method: "DELETE" });
+      books = books.filter((x) => x.id !== b.id); store.set("booksCache", books);
+      closeSheet(); renderShelf(); toast("지웠어요 (노션 휴지통에서 되살릴 수 있어요)");
+    } catch (e) { $("dYes").disabled = false; toast("지우기 실패: " + e.message, true); }
   };
 }
 
