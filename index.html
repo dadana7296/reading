@@ -700,7 +700,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02o";
+const APP_VERSION = "2026-12-02p";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1754,10 +1754,14 @@ function dragMove(e) {
     const chainHits = (key) => { let k = key, n = 0; while (k && k.startsWith("p:") && n++ < 10) { if (k === drag.id) return true; k = propPos[k.slice(2)]?.on; } return false; };
     const cand = [...document.querySelectorAll(".room2 [data-id], .room2 [data-prop]")].filter((el) => el !== drag.el && !drag.el.contains(el) && !(drag.el.closest(".stk-col") || drag.el).contains(el));
     let best = null;
+    // 끌고 있는 소품의 '바닥 가운데'가 대상 윗면 근처에 오면 얹어요 (손가락 위치 대신)
+    const gw = drag.ghost.offsetWidth, gh = drag.ghost.offsetHeight;
+    const bx = x - drag.dx + gw / 2, by = y - drag.dy + gh;
     for (const el of cand) {
       const q = R(el);
-      if (x < q.left + 2 || x > q.right - 2) continue;
-      if (y < q.top - 18 || y > q.top + Math.max(8, Math.min(q.height * 0.35, 30))) continue;
+      const byBottom = bx >= q.left - 4 && bx <= q.right + 4 && by >= q.top - 16 && by <= q.top + Math.max(12, Math.min(q.height * 0.5, 40));
+      const byFinger = x >= q.left + 2 && x <= q.right - 2 && y >= q.top - 18 && y <= q.top + Math.max(8, Math.min(q.height * 0.35, 30));
+      if (!byBottom && !byFinger) continue;
       const k = keyOf(el);
       if (k === drag.id || chainHits(k)) continue;
       if (!best || q.top < R(best).top) best = el;
