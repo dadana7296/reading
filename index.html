@@ -289,7 +289,7 @@
   .bc-tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sub); white-space: nowrap; }
   .bc-tabs button span { font-weight: 500; font-size: 11px; opacity: .7; }
   .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 6; }
+  .bc-top { display: block; z-index: 6; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
   .wall-wrap { position: absolute; z-index: 2; pointer-events: none; }
   .room2.editing .wall-wrap { pointer-events: auto; touch-action: none; }
@@ -320,7 +320,7 @@
   .room2.editing .pic.prop { overflow: visible; }
   .stk-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
   .stk-row { display: flex; align-items: flex-end; justify-content: center; gap: 2px; margin-bottom: -1px; }
-  .bc-top > .stk-col { position: relative; }
+  .bc-top > .stk-col { position: absolute; bottom: 0; }
   .stack-target { outline: 2px solid #2c4a78 !important; outline-offset: 2px; border-radius: 4px; }
   .hangprop { overflow: visible !important; z-index: 4; }
   .hangprop .hang-full { position: absolute; left: 0; top: 0; width: 100%; display: block; pointer-events: none; }
@@ -704,7 +704,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02r";
+const APP_VERSION = "2026-12-02s";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1525,6 +1525,17 @@ function renderShelf() {
   // 책장 위가 넘치면 소품을 같이 줄여서 다 보이게
   const topTotal = tops.reduce((s2, k) => s2 + propW(k, topH) + 6, 0);
   const topFit = topTotal > innerW * 0.96 ? Math.floor(topH * (innerW * 0.96) / topTotal) : topH;
+  // 책장 위 소품: 놓은 자리(가로 위치) 그대로. 저장된 자리가 없으면 고르게 벌려 놓아요
+  const tPad = Math.round(innerW * 0.02), tAvail = innerW - tPad * 2;
+  const tW = tops.map((k) => propW(k, topFit));
+  const sbGap = tops.length > 1 ? Math.max(4, (tAvail - tW.reduce((a, b) => a + b, 0)) / (tops.length - 1)) : 0;
+  const topL = []; { let used = 0, def = 0;
+    tops.forEach((k, i) => {
+      const saved = xPos["p:" + k], minL = i ? used + 4 : 0;
+      let L = Math.max(minL, saved != null ? saved * tAvail : def);
+      if (L + tW[i] > tAvail) L = Math.max(minL, tAvail - tW[i]);
+      topL.push(L); used = L + tW[i]; def += tW[i] + sbGap;
+    }); }
   const capH = plank + 2;
   let y = capH; const rowsY = [];
   for (let i = 0; i < shelves.length; i++) { y += rowH; rowsY.push(y); y += plank; }
@@ -1569,7 +1580,7 @@ function renderShelf() {
     ${winCur ? `<div class="bc-wcurtain" style="left:${winX - 20}px;top:0;width:${winW + 40}px;height:${winH - 4}px">${wallCurtainSvg(wallDeco.winCurtain, winW + 40, winH - 4, winW * 0.6, !wallDeco.winOpen)}</div>` : ""}
     ${wallCur ? (() => { const cw = caseW + 12, cx = caseX - 6, gap = caseW * 0.62; return `<div class="bc-wcurtain" style="left:${cx}px;top:0;width:${cw}px;height:${top}px">${wallCurtainSvg(wallDeco.curtain, cw, top, gap)}</div>`; })() : ""}
     ${wallOn ? `<div class="wall-wrap" style="left:${caseX - 6}px;top:4px;width:${caseW + 12}px;height:${top - 4}px">${wallSvg(caseW + 12, top - 4, wallB + 10)}</div>` : ""}
-    <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k) => `<div class="stk-col">${stackAbove(["p:" + k], topFit)}${propHtml(k, topFit)}</div>`).join("")}</div>
+    <div class="bc-top" data-pad="${tPad}" data-avail="${tAvail}" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k, i) => `<div class="stk-col" data-tk="${k}" style="left:${Math.round(tPad + topL[i])}px">${stackAbove(["p:" + k], topFit)}${propHtml(k, topFit)}</div>`).join("")}</div>
     <div class="bc-case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px">
       <div class="bc-back" style="left:${side}px;right:${side}px;top:${capH}px;bottom:${Math.round(plank * 1.6)}px"></div>
       <div class="shelves" style="left:${side}px;right:${side}px;top:0;bottom:auto">${rowsHtml}</div>
@@ -1885,12 +1896,11 @@ function dragMove(e) {
     // 책장 위 (소품만)
     const tb = document.querySelector(".bc-top"), q = R(tb);
     drag.zone = "top"; drag.row = -1;
-    const ls = others(tb);
-    const nxt = ls.find((el) => x < R(el).left + R(el).width / 2);
-    if (nxt) { drag.target = keyOf(nxt); drag.after = false; } else if (ls.length) { drag.target = keyOf(ls.at(-1)); drag.after = true; }
-    const gx = nxt ? R(nxt).left - 4 : ls.length ? R(ls.at(-1)).right + 4 : x;
+    const pad = +tb.dataset.pad || 0, avail = +tb.dataset.avail || q.width;
+    drag.dropX = Math.max(0, Math.min(avail - drag.ghost.offsetWidth, x - drag.dx - q.left - pad));
+    const gx = q.left + pad + drag.dropX;
     if (caret) Object.assign(caret.style, { display: "block", left: gx - R(room).left - 1.5 + "px", top: q.top - R(room).top + q.height * 0.2 + "px", height: q.height * 0.75 + "px" });
-    key = "top:" + drag.target + drag.after;
+    key = "top:" + Math.round(drag.dropX / 6);
   } else {
     // 2) 책꽂이 칸: 손가락 높이에서 가장 가까운 칸 (칸 사이 선반 위도 포함)
     const rows = [...document.querySelectorAll(".room2 .srow")];
@@ -1946,12 +1956,25 @@ function dragEnd(e) {
   if (zone === "top") {
     // 책장 위로: 소품만, 놓은 자리 순서대로
     if (!isProp) return;
-    const name = id.slice(2);
-    const order = topProps.filter((k) => k !== name && (!propPos[k] || propPos[k].zone === "top"));
-    const ti = target ? order.indexOf(target.slice(2)) : -1;
-    order.splice(ti >= 0 ? ti + (after ? 1 : 0) : order.length, 0, name);
+    const name = id.slice(2), tb = document.querySelector(".bc-top"), pad = +tb.dataset.pad || 0, avail = +tb.dataset.avail || tb.clientWidth;
+    const cols = [...tb.querySelectorAll(":scope > .stk-col")];
+    const cur = cols.map((c) => ({ k: c.dataset.tk, l: c.offsetLeft - pad, w: c.offsetWidth })).filter((o) => o.k && o.k !== name);
+    // 놓은 소품은 그 자리 그대로, 겹치는 이웃은 옆으로 비켜요
+    const mw = (cols.find((c) => c.dataset.tk === name) || el).offsetWidth || 40;
+    const me = { k: name, l: Math.max(0, Math.min(avail - mw, dropX ?? avail - mw)), w: mw }, mc = me.l + mw / 2;
+    const left = cur.filter((o) => o.l + o.w / 2 < mc).sort((a, b) => b.l - a.l), right = cur.filter((o) => o.l + o.w / 2 >= mc).sort((a, b) => a.l - b.l);
+    // 왼쪽에 자리가 모자라면 가까운 것부터 오른쪽으로 넘겨요
+    while (left.length && left.reduce((t, o) => t + o.w + 4, 0) > me.l) right.unshift(left.shift());
+    let edge = me.l; for (const o of left) { if (o.l + o.w > edge - 4) o.l = edge - 4 - o.w; edge = o.l; }
+    const leftEnd = left.length ? Math.max(...left.map((o) => o.l + o.w)) + 4 : 0;
+    edge = me.l + mw; for (const o of right) { if (o.l < edge + 4) o.l = edge + 4; edge = o.l + o.w; }
+    // 오른쪽이 넘치면 놓은 소품과 오른쪽 것들을 왼쪽 빈 곳만큼 당겨요
+    const over = Math.min(edge - avail, me.l - leftEnd); if (over > 0) { me.l -= over; right.forEach((o) => (o.l -= over)); }
+    cur.length = 0; cur.push(...left, me, ...right); cur.sort((a, b) => a.l - b.l);
+    const order = cur.map((o) => o.k);
+    cur.forEach((o) => (xPos["p:" + o.k] = Math.round((Math.max(0, o.l) / avail) * 1000) / 1000));
     topProps = [...order, ...topProps.filter((k) => !order.includes(k))];
-    propPos[name] = { zone: "top" }; delete xPos[id];
+    propPos[name] = { zone: "top" };
     store.set("topProps", topProps); store.set("propPlace", propPos); store.set("xPos", xPos);
     renderShelf(); return;
   }
