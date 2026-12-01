@@ -322,15 +322,36 @@
   .bc-top .pic[data-prop="stand"], .srow .pic[data-prop="stand"],
   .bc-top .pic[data-prop="calendar"], .srow .pic[data-prop="calendar"] { cursor: pointer; }
   .bc-top .pic svg { width: 100%; height: 100%; display: block; }
-  .bc-case { background: linear-gradient(90deg, #b47b4b, #c78f5c 6%, #c48b58 94%, #ad7546); border-radius: 2px;
+  .room2.bc { --s1: #b47b4b; --s2: #c78f5c; --s3: #c48b58; --s4: #ad7546; --cp1: #d39b67; --cp2: #bd8452;
+    --b1: #b07a4c; --b2: #a8724a; --b3: #9e6a42; --bsh: rgba(80,45,15,.35); --pk1: #e2b383; --pk2: #d29e6a; --pk3: #b98352; --grain: .06; }
+  .room2.bc.case-walnut { --s1: #6b4630; --s2: #7d5338; --s3: #7a5036; --s4: #63402b; --cp1: #8f6447; --cp2: #74503a;
+    --b1: #5e3d2a; --b2: #573826; --b3: #4e3222; --bsh: rgba(30,15,5,.45); --pk1: #9a6e4e; --pk2: #845c40; --pk3: #6a4731; }
+  .room2.bc.case-birch { --s1: #d9c09a; --s2: #e6d0ab; --s3: #e3cca6; --s4: #d2b78f; --cp1: #efdcbb; --cp2: #dcc39d;
+    --b1: #d6bd96; --b2: #cfb58e; --b3: #c6ab84; --bsh: rgba(120,90,50,.28); --pk1: #f2e2c5; --pk2: #e5cfac; --pk3: #d0b68f; }
+  .room2.bc.case-white { --s1: #e6e2db; --s2: #f4f1ec; --s3: #f2efe9; --s4: #e0dbd3; --cp1: #fbfaf7; --cp2: #ebe7e0;
+    --b1: #ece8e1; --b2: #e6e1d9; --b3: #ddd7ce; --bsh: rgba(90,80,60,.2); --pk1: #fdfcfa; --pk2: #f1ede7; --pk3: #ddd8d0; --grain: .02; }
+  .room2.bc.case-sage { --s1: #9fae95; --s2: #b2c0a8; --s3: #afbda5; --s4: #98a78e; --cp1: #c3cfb9; --cp2: #a9b79f;
+    --b1: #a3b199; --b2: #9cab92; --b3: #93a289; --bsh: rgba(50,65,40,.3); --pk1: #cbd6c1; --pk2: #b8c5ae; --pk3: #9fae95; --grain: .03; }
+  .room2.bc.case-pink { --s1: #e2b9b0; --s2: #ecc8c0; --s3: #eac5bd; --s4: #dbb0a7; --cp1: #f4d7d0; --cp2: #e4bdb4;
+    --b1: #e3bfb7; --b2: #ddb8b0; --b3: #d4aea6; --bsh: rgba(120,70,60,.25); --pk1: #f7e0da; --pk2: #edcdc5; --pk3: #dcb3aa; --grain: .03; }
+  .room2.bc.wp-cream { background: #f3eadb; }
+  .room2.bc.wp-stripe { background: repeating-linear-gradient(90deg, #f6f1e8 0 18px, #ece2d2 18px 26px); }
+  .room2.bc.wp-check { background: repeating-linear-gradient(0deg, rgba(196,170,140,.18) 0 12px, transparent 12px 24px), repeating-linear-gradient(90deg, rgba(196,170,140,.18) 0 12px, transparent 12px 24px), #f8f4ec; }
+  .room2.bc.wp-dot { background: radial-gradient(circle, #e2cfb6 2.2px, transparent 2.6px) 0 0 / 22px 22px, radial-gradient(circle, #e2cfb6 2.2px, transparent 2.6px) 11px 11px / 22px 22px, #f8f3ea; }
+  .room2.bc.wp-sage { background: #e3e9dc; }
+  .room2.bc.wp-sky { background: #e2ebf2; }
+  .room2.bc.wp-pink { background: #f5e6e2; }
+  .room2.bc.wp-wood { background: repeating-linear-gradient(90deg, #e9d6bb 0 34px, #dfc8a8 34px 35px, #e6d1b4 35px 70px, #dcc4a3 70px 71px); }
+  .room2.bc.wp-navy { background: #3c4a5e; }
+  .bc-case { background: linear-gradient(90deg, var(--s1), var(--s2) 6%, var(--s3) 94%, var(--s4)); border-radius: 2px;
     box-shadow: 0 18px 24px -14px rgba(110,70,30,.45), 6px 0 18px -6px rgba(110,70,30,.25); }
-  .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); border-radius: 2px; background: linear-gradient(180deg, #d39b67, #bd8452); z-index: 3; }
+  .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); border-radius: 2px; background: linear-gradient(180deg, var(--cp1), var(--cp2)); z-index: 3; }
   .bc-back { position: absolute;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 11px, rgba(90,50,20,.06) 11px 13px, transparent 13px 23px),
-      linear-gradient(180deg, #b07a4c, #a8724a 60%, #9e6a42);
-    box-shadow: inset 0 0 22px rgba(80,45,15,.35); }
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 11px, rgba(90,50,20,var(--grain)) 11px 13px, transparent 13px 23px),
+      linear-gradient(180deg, var(--b1), var(--b2) 60%, var(--b3));
+    box-shadow: inset 0 0 22px var(--bsh); }
   .bc-case .shelves { position: absolute; }
-  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #e2b383 0, #d29e6a 40%, #b98352 100%); box-shadow: 0 2px 3px rgba(110,70,30,.3); z-index: 1; }
+  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, var(--pk1) 0, var(--pk2) 40%, var(--pk3) 100%); box-shadow: 0 2px 3px rgba(110,70,30,.3); z-index: 1; }
   .bc-led { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255,226,170,.75) 0, rgba(255,222,160,.3) 25%, rgba(255,220,160,.06) 75%, transparent); }
   .room2.bc.lamp-off .bc-led { display: none; }
   .bc-curtain { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(80,50,20,.18)); }
@@ -657,7 +678,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02f";
+const APP_VERSION = "2026-12-02g";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1136,6 +1157,9 @@ PIC.tree = (() => {
   </svg>`;
 })();
 // 벽 장식 (줄전구 · 삼각 가랜드)
+let roomLook = Object.assign({ wall: "base", case: "oak" }, store.get("roomLook", {}));
+const WALLS = [["base", "기본"], ["cream", "크림"], ["stripe", "줄무늬"], ["check", "체크"], ["dot", "땡땡이"], ["wood", "나무"], ["sage", "세이지"], ["sky", "하늘"], ["pink", "핑크"], ["navy", "네이비"]];
+const CASES = [["oak", "오크"], ["birch", "자작"], ["walnut", "월넛"], ["white", "화이트"], ["sage", "세이지"], ["pink", "핑크"]];
 let wallDeco = Object.assign({ lights: "none", garland: "none", curtain: "none", curtainRow: 0 }, store.get("wallDeco", {}));
 const LIGHT_SETS = { white: ["#fffaf0"], warm: ["#ffd27a"], xmas: ["#e74c3c", "#2ecc71", "#f5c542", "#4a90e2"] };
 const GARLAND_SETS = { wb: ["#f7f2ea", "#a7774f"], xmas: ["#c0392b", "#2e7d4f"], pastel: ["#f4c6cf", "#cfe8dc", "#fbe8b6", "#d7d3ef"], warm: ["#c96f4a", "#e0b24c", "#9bb08a", "#f2e6d4"], blue: ["#5b7db1", "#f4efe6", "#a9c3df"] };
@@ -1385,7 +1409,7 @@ function renderShelf() {
   const counts = Object.fromEntries(TABS.map(([z]) => [z, zone[z].length]));
   let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
   if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요.</p>`;
-  html += `<div class="room2 bc ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
+  html += `<div class="room2 bc wp-${roomLook.wall} case-${roomLook.case} ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
     ${wallOn ? `<div class="wall-wrap" style="left:${caseX - 6}px;top:4px;width:${caseW + 12}px;height:${wallH + 10}px">${wallSvg(caseW + 12, wallH + 10)}</div>` : ""}
     <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k) => `<div class="stk-col">${stackAbove(["p:" + k], topFit)}${propHtml(k, topFit)}</div>`).join("")}</div>
     <div class="bc-case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px">
@@ -1476,6 +1500,9 @@ function openProps() {
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책장 위 소품</h2>
     <p class="props-tip">누른 순서대로 책장 위 왼쪽부터 놓여요. '옮기기'로 칸 안에도 둘 수 있어요.</p>
     <div class="props-grid">${allProps().map(([k, name]) => `<button class="prop-chip ${on(k) ? "on" : ""}" data-k="${k}" aria-pressed="${on(k)}">${customOf(k) ? `<img class="cp-thumb" src="${customOf(k).data}" alt="">` : ""}${esc(name)}<span>${on(k) ? topProps.indexOf(k) + 1 + "번째" : ""}</span></button>`).join("")}</div>
+    <h3 class="q-h" style="margin-top:18px">벽지 · 책장</h3>
+    <div class="wall-opt"><span>벽지</span>${WALLS.map(([k, n]) => `<button class="chip ${roomLook.wall === k ? "on" : ""}" data-lw="${k}">${n}</button>`).join("")}</div>
+    <div class="wall-opt"><span>책장</span>${CASES.map(([k, n]) => `<button class="chip ${roomLook.case === k ? "on" : ""}" data-lc="${k}">${n}</button>`).join("")}</div>
     <h3 class="q-h" style="margin-top:18px">벽 장식 · 커튼</h3>
     <div class="wall-opt"><span>줄전구</span>${[["none", "없음"], ["white", "흰색"], ["warm", "노란색"], ["xmas", "크리스마스"]].map(([k, n]) => `<button class="chip ${wallDeco.lights === k ? "on" : ""}" data-wl="${k}">${n}</button>`).join("")}</div>
     <div class="wall-opt"><span>삼각 가랜드</span>${[["none", "없음"], ["wb", "흰+갈색"], ["xmas", "크리스마스"], ["pastel", "파스텔"], ["warm", "웜톤"], ["blue", "블루"]].map(([k, n]) => `<button class="chip ${wallDeco.garland === k ? "on" : ""}" data-wg="${k}">${n}</button>`).join("")}</div>
@@ -1491,6 +1518,8 @@ function openProps() {
   document.querySelectorAll(".prop-chip").forEach((b) => (b.onclick = () => { const k = b.dataset.k; topProps = on(k) ? topProps.filter((x) => x !== k) : [...topProps, k]; save(); }));
   $("propsNone").onclick = () => { topProps = []; save(); };
   document.querySelectorAll("[data-wl]").forEach((b) => (b.onclick = () => { wallDeco.lights = b.dataset.wl; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
+  document.querySelectorAll("[data-lw]").forEach((b) => (b.onclick = () => { roomLook.wall = b.dataset.lw; store.set("roomLook", roomLook); renderShelf(); openProps(); }));
+  document.querySelectorAll("[data-lc]").forEach((b) => (b.onclick = () => { roomLook.case = b.dataset.lc; store.set("roomLook", roomLook); renderShelf(); openProps(); }));
   document.querySelectorAll("[data-wc]").forEach((b) => (b.onclick = () => { wallDeco.curtain = b.dataset.wc; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
   document.querySelectorAll("[data-wr]").forEach((b) => (b.onclick = () => { wallDeco.curtainRow = +b.dataset.wr; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
   document.querySelectorAll("[data-wg]").forEach((b) => (b.onclick = () => { wallDeco.garland = b.dataset.wg; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
