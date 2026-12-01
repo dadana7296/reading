@@ -560,6 +560,7 @@
   .prop-chip.on span { color: #a5773f; }
   .props-all { display: flex; gap: 8px; margin-top: 14px; }
 
+  .tb-book.vol { box-shadow: inset 0 -1px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.15); }
   /* 웹소설 표지 없을 때 */
   .ph.web { background-image: linear-gradient(165deg, rgba(255,255,255,.18), rgba(0,0,0,.28)) !important; justify-content: center; text-align: center; }
   .ph-web { position: absolute; left: 6px; right: 6px; bottom: 7px; font-family: var(--sans); font-size: 9px; font-weight: 600; opacity: .85; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -746,7 +747,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-03b";
+const APP_VERSION = "2026-12-03c";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -2924,10 +2925,11 @@ function renderHeight(box) {
   const stepMM = [10, 50, 100, 500, 1000].find((t) => (t * px) >= 26) || 1000;
   const stackH = Math.round(mm * px);
   const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
-  const pile = done.map((b) => {
-    const s = parseSize(sizeOf(b)), t = Math.max(2, thickMM(b) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
+  // 여러 권짜리는 낱권으로 나눠서 쌓아요 (같은 색, 권마다 살짝 어긋나게)
+  const pile = done.flatMap((b) => {
+    const n = volsOf(b), s = parseSize(sizeOf(b)), t = Math.max(2, (thickMM(b) / n) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
     const inner = b.spine && t >= 5 ? `<span class="rot" style="width:${t.toFixed(1)}px;height:${w}px"><img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)"></span>` : "";
-    return `<button class="tb-book" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${hash(b.id) % 7 - 3}px)" aria-label="${esc(b.title)}">${inner}</button>`;
+    return Array.from({ length: n }, (_, i) => `<button class="tb-book ${n > 1 ? "vol" : ""}" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${(hash(b.id + i) % 7) - 3}px)" aria-label="${esc(b.title)}${n > 1 ? ` ${i + 1}권` : ""}">${inner}</button>`);
   }).reverse().join("");
   const ticks = [];
   for (let t = stepMM; t * px <= stackH + stepMM * px * 0.5; t += stepMM) ticks.push(t);
