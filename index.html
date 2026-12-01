@@ -299,6 +299,8 @@
   .room2.editing .bc-top > * { pointer-events: auto; }
   .bc-window, .bc-wcurtain { position: absolute; z-index: 1; pointer-events: none; }
   .bc-window { z-index: 0; filter: drop-shadow(0 2px 3px rgba(80,60,40,.15)); }
+  .room2.editing .bc-window { pointer-events: auto; touch-action: none; cursor: ew-resize; outline: 2px dashed rgba(44,74,120,.45); outline-offset: 2px; }
+  .room2.editing .bc-window.grab { outline-color: #2c4a78; }
   .bc-window svg, .bc-wcurtain svg { display: block; overflow: visible; }
   .ud { display: inline-flex; gap: 4px; margin-left: auto; }
   .ud .chip { width: 36px; padding: 6px 0; }
@@ -702,7 +704,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02q";
+const APP_VERSION = "2026-12-02r";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1196,7 +1198,7 @@ PIC.tree = (() => {
 })();
 // 벽 장식 (줄전구 · 삼각 가랜드)
 let roomLook = Object.assign({ wall: "base", case: "oak", wallSpace: 1.4 }, store.get("roomLook", {}));
-let wallSpaceGeom = null;
+let wallSpaceGeom = null, winGeom = null;
 const WALLS = [["base", "기본"], ["cream", "크림"], ["stripe", "줄무늬"], ["check", "체크"], ["dot", "땡땡이"], ["wood", "나무"], ["sage", "세이지"], ["sky", "하늘"], ["pink", "핑크"], ["navy", "네이비"], ["brick", "벽돌(갈색)"], ["gbrick", "벽돌(회색)"], ["marble", "대리석"], ["cement", "시멘트"], ["tile", "타일"]];
 const CASES = [["oak", "오크"], ["birch", "자작"], ["walnut", "월넛"], ["white", "화이트"], ["sage", "세이지"], ["pink", "핑크"], ["steel", "철제 블랙"], ["silver", "철제 실버"]];
 let wallDeco = Object.assign({ lights: "none", garland: "none", gShape: "tri", curtain: "none", curtainRow: 0, lightsY: 0, garlandY: 0, window: "none", blind: "none", winCover: "", winCurtain: "cream", winOpen: true }, store.get("wallDeco", {}));
@@ -1214,10 +1216,23 @@ function gPiece(shape, x, y, fw, c) {
   return `<path d="M${f(x - fw / 2)} ${f(y)}h${f(fw)}l${f(-fw / 2)} ${f(fw * 1.15)}z" ${st}/>`;
 }
 // 창문 (아래 반만 보이게): 낮/밤, 블라인드
-function windowSvg(w, h, mode, blind) {
-  const night = mode === "night", fr = "#f5f0e8", frS = "#d9cfc0";
-  const sky = night ? `<rect width="${w}" height="${h}" fill="url(#wnSky)"/>${[[.15, .3], [.32, .12], [.62, .22], [.8, .4], [.45, .5], [.9, .15], [.25, .6]].map(([a, b2], i) => `<circle cx="${w * a}" cy="${h * b2}" r="${i % 2 ? 0.9 : 1.3}" fill="#fff" opacity=".85"/>`).join("")}<circle cx="${w * 0.72}" cy="${h * 0.3}" r="${Math.min(w, h) * 0.09}" fill="#f6eecb"/><circle cx="${w * 0.72 + Math.min(w, h) * 0.045}" cy="${h * 0.3 - Math.min(w, h) * 0.03}" r="${Math.min(w, h) * 0.08}" fill="#2c3a5a"/>`
-    : `<rect width="${w}" height="${h}" fill="url(#wdSky)"/><g fill="#fff" opacity=".9"><ellipse cx="${w * 0.28}" cy="${h * 0.35}" rx="${w * 0.1}" ry="${h * 0.06}"/><ellipse cx="${w * 0.34}" cy="${h * 0.31}" rx="${w * 0.07}" ry="${h * 0.06}"/><ellipse cx="${w * 0.74}" cy="${h * 0.55}" rx="${w * 0.08}" ry="${h * 0.045}"/></g><path d="M0 ${h * 0.86}q${w * 0.2} ${-h * 0.12} ${w * 0.45} ${-h * 0.04}t${w * 0.55} ${-h * 0.02}V${h}H0z" fill="#b9cfa8" opacity=".8"/>`;
+function windowSvg(w, h, mode, blind, wx = "clear") {
+  const night = mode === "night", fr = "#f5f0e8", frS = "#d9cfc0", m = Math.min(w, h);
+  const grey = wx === "overcast" || wx === "rain" || wx === "snow" || wx === "fog";
+  const skyId = night ? (grey ? "wnSkyG" : "wnSky") : grey ? "wdSkyG" : "wdSky";
+  const cloud = (cx, cy, sc, c, o) => `<g fill="${c}" opacity="${o}"><ellipse cx="${cx}" cy="${cy}" rx="${w * 0.1 * sc}" ry="${h * 0.06 * sc}"/><ellipse cx="${cx + w * 0.06 * sc}" cy="${cy - h * 0.04 * sc}" rx="${w * 0.07 * sc}" ry="${h * 0.06 * sc}"/><ellipse cx="${cx + w * 0.12 * sc}" cy="${cy}" rx="${w * 0.08 * sc}" ry="${h * 0.05 * sc}"/></g>`;
+  let sky = `<rect width="${w}" height="${h}" fill="url(#${skyId})"/>`;
+  if (night && !grey) sky += [[.15, .3], [.32, .12], [.62, .22], [.8, .4], [.45, .5], [.9, .15], [.25, .6]].map(([a, b2], i) => `<circle cx="${w * a}" cy="${h * b2}" r="${i % 2 ? 0.9 : 1.3}" fill="#fff" opacity=".85"/>`).join("");
+  if (!grey) sky += night ? `<circle cx="${w * 0.72}" cy="${h * 0.3}" r="${m * 0.09}" fill="#f6eecb"/><circle cx="${w * 0.72 + m * 0.045}" cy="${h * 0.3 - m * 0.03}" r="${m * 0.08}" fill="url(#${skyId})"/>`
+    : wx === "clear" ? `<circle cx="${w * 0.76}" cy="${h * 0.26}" r="${m * 0.1}" fill="#fff4c9" opacity=".9"/>` : "";
+  const cc = night ? "#8a93a8" : grey ? "#eef0f2" : "#fff";
+  if (wx === "clear") sky += cloud(w * 0.2, h * 0.38, 0.8, cc, night ? 0.25 : 0.85);
+  if (wx === "cloud") sky += cloud(w * 0.16, h * 0.32, 1, cc, night ? 0.45 : 0.95) + cloud(w * 0.58, h * 0.5, 0.9, cc, night ? 0.4 : 0.9);
+  if (grey) sky += cloud(w * 0.05, h * 0.2, 1.4, night ? "#5b6377" : "#cfd5db", 0.95) + cloud(w * 0.5, h * 0.28, 1.5, night ? "#4f576b" : "#c4cbd2", 0.95) + cloud(w * 0.25, h * 0.48, 1.2, night ? "#646c80" : "#d8dde2", 0.9);
+  if (!night) sky += `<path d="M0 ${h * 0.86}q${w * 0.2} ${-h * 0.12} ${w * 0.45} ${-h * 0.04}t${w * 0.55} ${-h * 0.02}V${h}H0z" fill="${grey ? "#a9b8a0" : "#b9cfa8"}" opacity=".8"/>`;
+  if (wx === "rain") { let r = ""; for (let i = 0; i < 26; i++) { const x = (i * 37) % w, y = (i * 53) % h; r += `<path d="M${x} ${y}l-3 9" stroke="${night ? "#9fb0d0" : "#8fa6bf"}" stroke-width="1.1" opacity=".75"/>`; } sky += `<g class="wx-rain">${r}</g>`; }
+  if (wx === "snow") { let r = ""; for (let i = 0; i < 30; i++) { const x = (i * 41) % w, y = (i * 29 + 7) % h; r += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 1.9}" fill="#fff" opacity=".95"/>`; } sky += `<g class="wx-snow">${r}</g>`; }
+  if (wx === "fog") sky += [0.3, 0.5, 0.7].map((t) => `<rect x="0" y="${h * t}" width="${w}" height="${h * 0.08}" fill="#fff" opacity=".45"/>`).join("");
   const fW = 7, sill = 7, gh = h - sill;
   let bl = "";
   if (blind !== "none") {
@@ -1228,6 +1243,8 @@ function windowSvg(w, h, mode, blind) {
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>
       <linearGradient id="wdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9cdea"/><stop offset="1" stop-color="#e4f1f8"/></linearGradient>
       <linearGradient id="wnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a48"/><stop offset="1" stop-color="#3f4f78"/></linearGradient>
+      <linearGradient id="wdSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6c1cb"/><stop offset="1" stop-color="#e2e6e9"/></linearGradient>
+      <linearGradient id="wnSkyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3142"/><stop offset="1" stop-color="#454d61"/></linearGradient>
       <clipPath id="wGlass"><rect x="${fW}" y="0" width="${w - fW * 2}" height="${gh - fW}"/></clipPath></defs>
     <g clip-path="url(#wGlass)">${sky}<rect x="${fW}" y="0" width="${w - fW * 2}" height="${gh}" fill="#fff" opacity=".08"/></g>
     <rect x="${w / 2 - 2.5}" y="0" width="5" height="${gh}" fill="${fr}"/><rect x="${fW}" y="${gh * 0.32}" width="${w - fW * 2}" height="4" fill="${fr}"/>
@@ -1256,6 +1273,35 @@ function wallCurtainSvg(style, w, h, gap, closed) {
     <rect x="-2" y="1.5" width="${w + 4}" height="3.4" rx="1.7" fill="#8f6a44"/><circle cx="0" cy="3.2" r="3" fill="#7a5735"/><circle cx="${w}" cy="3.2" r="3" fill="#7a5735"/></svg>`;
 }
 let wallGeom = null;
+// 창문 자동: 지역 날씨와 낮/밤 (Open-Meteo, 키 필요 없음)
+let wxState = store.get("wxState", null); // { t, isDay, code }
+const wxPlace = () => wallDeco.wxPlace || { name: "서울", lat: 37.5665, lon: 126.978 };
+function wxKind(code) {
+  if (code == null) return "clear";
+  if (code <= 1) return "clear"; if (code === 2) return "cloud"; if (code === 3) return "overcast";
+  if (code === 45 || code === 48) return "fog";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  return "rain";
+}
+function windowLook() {
+  if (wallDeco.window !== "auto") return { mode: wallDeco.window, wx: "clear" };
+  const h = new Date().getHours(), fallbackDay = h >= 6 && h < 18;
+  const fresh = wxState && Date.now() - wxState.t < 3 * 3600e3;
+  return { mode: (fresh ? wxState.isDay : fallbackDay) ? "day" : "night", wx: fresh ? wxKind(wxState.code) : "clear" };
+}
+let wxLoading = false;
+async function refreshWeather(force) {
+  if (wallDeco.window !== "auto" || wxLoading) return;
+  if (!force && wxState && Date.now() - wxState.t < 30 * 60e3 && wxState.place === wxPlace().name) return;
+  wxLoading = true;
+  try {
+    const p = wxPlace();
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=weather_code,is_day&timezone=auto`);
+    const j = await r.json();
+    if (j && j.current) { wxState = { t: Date.now(), isDay: !!j.current.is_day, code: j.current.weather_code, place: p.name }; store.set("wxState", wxState); if (document.querySelector(".bc-window")) renderShelf(); }
+  } catch {} finally { wxLoading = false; }
+}
+setInterval(() => { if (wallDeco.window === "auto") { refreshWeather(); if (document.querySelector(".bc-window") && !document.querySelector(".room2.editing")) renderShelf(); } }, 10 * 60e3);
 function wallSvg(W, H, B = H) {
   const out = []; wallGeom = { B, H };
   // 양 끝에서 한 번에 완만하게 늘어지는 곡선
@@ -1497,7 +1543,10 @@ function renderShelf() {
   const hasWin = wallDeco.window !== "none";
   const wallCur = !hasWin && wallDeco.curtain !== "none" && wallDeco.curtainRow === -1;
   const winCur = hasWin && wallDeco.winCover === "curtain", winBlind = hasWin && wallDeco.winCover === "blind" ? wallDeco.blind : "none";
-  const winW = Math.round(caseW * 0.56), winX = Math.round(caseX + (caseW - winW) / 2), winH = Math.max(40, top - 10);
+  const winW = Math.round(caseW * 0.56), winH = Math.max(40, top - 10);
+  const winX = Math.round(Math.max(4, Math.min(W - winW - 4, caseX + caseW * (wallDeco.winPos ?? 0.5) - winW / 2)));
+  winGeom = { W, winW, caseX, caseW };
+  const wl = windowLook(); if (wallDeco.window === "auto") setTimeout(() => refreshWeather(), 0);
 
   let rowsHtml = `<div class="bc-led" style="top:${capH}px;height:${Math.round(rowH * 0.55)}px"></div>`;
   shelves.forEach((row, i) => {
@@ -1514,9 +1563,9 @@ function renderShelf() {
   const editing = editMode && !f;
   const counts = Object.fromEntries(TABS.map(([z]) => [z, zone[z].length]));
   let html = `<div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
-  if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요. 줄전구와 가랜드는 위아래로 끌어서 옮기고, '벽 높이' 손잡이로 책장 위 빈 공간을 조절해요.</p>`;
+  if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요. 줄전구와 가랜드는 위아래로, 창문은 좌우로 끌어서 옮기고, '벽 높이' 손잡이로 책장 위 빈 공간을 조절해요.</p>`;
   html += `<div class="room2 bc wp-${roomLook.wall} case-${roomLook.case} ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
-    ${wallDeco.window !== "none" ? `<div class="bc-window" style="left:${winX}px;top:0;width:${winW}px;height:${winH}px">${windowSvg(winW, winH, wallDeco.window, winBlind)}</div>` : ""}
+    ${wallDeco.window !== "none" ? `<div class="bc-window" style="left:${winX}px;top:0;width:${winW}px;height:${winH}px">${windowSvg(winW, winH, wl.mode, winBlind, wl.wx)}</div>` : ""}
     ${winCur ? `<div class="bc-wcurtain" style="left:${winX - 20}px;top:0;width:${winW + 40}px;height:${winH - 4}px">${wallCurtainSvg(wallDeco.winCurtain, winW + 40, winH - 4, winW * 0.6, !wallDeco.winOpen)}</div>` : ""}
     ${wallCur ? (() => { const cw = caseW + 12, cx = caseX - 6, gap = caseW * 0.62; return `<div class="bc-wcurtain" style="left:${cx}px;top:0;width:${cw}px;height:${top}px">${wallCurtainSvg(wallDeco.curtain, cw, top, gap)}</div>`; })() : ""}
     ${wallOn ? `<div class="wall-wrap" style="left:${caseX - 6}px;top:4px;width:${caseW + 12}px;height:${top - 4}px">${wallSvg(caseW + 12, top - 4, wallB + 10)}</div>` : ""}
@@ -1578,6 +1627,21 @@ function bindShelf(editing) {
   });
   // 옮기기 중: 줄전구·가랜드를 위아래로 끌어서 옮겨요
   const wrap = editing && $("shelf").querySelector(".wall-wrap");
+  const winEl = editing && $("shelf").querySelector(".bc-window");
+  // 창문 좌우 옮기기
+  const winDrag = (e) => {
+    const wr = winEl.getBoundingClientRect();
+    if (e.clientX < wr.left || e.clientX > wr.right || e.clientY < wr.top || e.clientY > wr.bottom) return false;
+    e.preventDefault();
+    const cur = $("shelf").querySelector(".bc-wcurtain"), g = winGeom, sx = e.clientX, x0 = winEl.offsetLeft, c0 = cur ? cur.offsetLeft : 0;
+    winEl.classList.add("grab");
+    const mv = (ev) => { const nx = Math.max(4, Math.min(g.W - g.winW - 4, x0 + ev.clientX - sx)); winEl.style.left = nx + "px"; if (cur) cur.style.left = c0 + (nx - x0) + "px"; };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); winEl.classList.remove("grab");
+      wallDeco.winPos = Math.round(((winEl.offsetLeft + g.winW / 2 - g.caseX) / g.caseW) * 1000) / 1000; store.set("wallDeco", wallDeco); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    return true;
+  };
+  if (winEl && !wrap) winEl.addEventListener("pointerdown", (e) => { if (e.button > 0) return; winDrag(e); });
   if (wrap && wallGeom) wrap.addEventListener("pointerdown", (e) => {
     if (e.button > 0) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = Math.min(1, Math.max(0, x / r.width));
@@ -1587,7 +1651,7 @@ function bindShelf(editing) {
       const cy = g.base + (wallDeco[k + "Y"] || 0) + Math.sin(t * Math.PI) * g.sag + g.hang / 2, d = Math.abs(y - cy);
       if (d < bd) { bd = d; best = k; }
     }
-    if (!best) return;
+    if (!best) { if (winEl) winDrag(e); return; }
     e.preventDefault();
     const key = best + "Y", g = wallGeom[best], start = wallDeco[key] || 0, sy = e.clientY, B = wallGeom.B, H = wallGeom.H;
     const lo = -g.base, hi = Math.max(0, H - g.base - g.sag - g.hang - 4);
@@ -1657,7 +1721,9 @@ function openProps() {
     <div class="wall-opt"><span>줄전구</span>${[["none", "없음"], ["white", "흰색"], ["warm", "노란색"], ["xmas", "크리스마스"]].map(([k, n]) => `<button class="chip ${wallDeco.lights === k ? "on" : ""}" data-wl="${k}">${n}</button>`).join("")}</div>
     <div class="wall-opt"><span>가랜드</span>${[["none", "없음"], ["wb", "흰+갈색"], ["xmas", "크리스마스"], ["pastel", "파스텔"], ["warm", "웜톤"], ["blue", "블루"], ["pink", "핑크"], ["mint", "민트"], ["mono", "흑백"], ["rainbow", "무지개"]].map(([k, n]) => `<button class="chip ${wallDeco.garland === k ? "on" : ""}" data-wg="${k}">${n}</button>`).join("")}</div>
     ${wallDeco.garland !== "none" ? `<div class="wall-opt"><span>가랜드 모양</span>${G_SHAPES.map(([k, n]) => `<button class="chip ${wallDeco.gShape === k ? "on" : ""}" data-gs="${k}">${n}</button>`).join("")}</div>` : ""}
-    <div class="wall-opt"><span>창문</span>${[["none", "없음"], ["day", "낮"], ["night", "밤"]].map(([k, n]) => `<button class="chip ${wallDeco.window === k ? "on" : ""}" data-ww="${k}">${n}</button>`).join("")}</div>
+    <div class="wall-opt"><span>창문</span>${[["none", "없음"], ["auto", "자동"], ["day", "낮"], ["night", "밤"]].map(([k, n]) => `<button class="chip ${wallDeco.window === k ? "on" : ""}" data-ww="${k}">${n}</button>`).join("")}</div>
+    ${wallDeco.window === "auto" ? `<div class="wall-opt"><span>날씨 지역</span><input id="wxPlaceIn" value="${esc(wxPlace().name)}" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px"><button class="chip" id="wxPlaceBtn">찾기</button></div>
+    <p class="props-tip" style="margin:2px 0 6px">${wxState && wxState.place === wxPlace().name ? `지금 ${esc(wxPlace().name)}: ${wxState.isDay ? "낮" : "밤"}, ${{ clear: "맑음", cloud: "구름 조금", overcast: "흐림", rain: "비", snow: "눈", fog: "안개" }[wxKind(wxState.code)]}` : "날씨를 불러오는 중이에요. 인터넷이 안 되면 시간으로 낮/밤만 바꿔요."}</p>` : ""}
     ${wallDeco.window !== "none" ? `<div class="wall-opt"><span>창문 가리개</span>${[["none", "없음"], ["curtain", "커튼"], ["blind", "블라인드"]].map(([k, n]) => `<button class="chip ${wallDeco.winCover === k ? "on" : ""}" data-wv="${k}">${n}</button>`).join("")}</div>
     ${wallDeco.winCover === "curtain" ? `<div class="wall-opt"><span>창문 커튼</span>${[["cream", "크림"], ["sage", "세이지"], ["stripe", "세로줄"]].map(([k, n]) => `<button class="chip ${wallDeco.winCurtain === k ? "on" : ""}" data-wk="${k}">${n}</button>`).join("")}</div>` : ""}
     ${wallDeco.winCover !== "none" ? `<p class="props-tip" style="margin:2px 0 6px">책장에서 창문을 누르면 ${wallDeco.winCover === "curtain" ? "커튼이 열리고 닫혀요" : "블라인드가 열림 → 반 → 다 닫힘 순서로 바뀌어요"}.</p>` : ""}` : ""}
@@ -1679,7 +1745,17 @@ function openProps() {
   document.querySelectorAll("[data-wr]").forEach((b) => (b.onclick = () => { wallDeco.curtainRow = +b.dataset.wr; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
   const setW = (k, v) => { wallDeco[k] = v; store.set("wallDeco", wallDeco); renderShelf(); openProps(); };
   document.querySelectorAll("[data-gs]").forEach((b) => (b.onclick = () => setW("gShape", b.dataset.gs)));
-  document.querySelectorAll("[data-ww]").forEach((b) => (b.onclick = () => setW("window", b.dataset.ww)));
+  document.querySelectorAll("[data-ww]").forEach((b) => (b.onclick = () => { setW("window", b.dataset.ww); if (b.dataset.ww === "auto") refreshWeather(true).then(() => { if ($("wxPlaceBtn")) openProps(); }); }));
+  if ($("wxPlaceBtn")) $("wxPlaceBtn").onclick = async () => {
+    const q = ($("wxPlaceIn").value || "").trim(); if (!q) return;
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ko`);
+      const j = await r.json(), g = j.results && j.results[0];
+      if (!g) { toast("그 지역을 못 찾았어요. 다른 이름으로 해봐요."); return; }
+      wallDeco.wxPlace = { name: g.name, lat: g.latitude, lon: g.longitude }; store.set("wallDeco", wallDeco);
+      await refreshWeather(true); openProps();
+    } catch { toast("인터넷 연결을 확인해 주세요."); }
+  };
   document.querySelectorAll("[data-wv]").forEach((b) => (b.onclick = () => setW("winCover", b.dataset.wv)));
   document.querySelectorAll("[data-wk]").forEach((b) => (b.onclick = () => setW("winCurtain", b.dataset.wk)));
   document.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => { const k = b.dataset.mv; wallDeco[k] = Math.max(-40, Math.min(160, (wallDeco[k] || 0) + +b.dataset.d * 8)); store.set("wallDeco", wallDeco); renderShelf(); }));
