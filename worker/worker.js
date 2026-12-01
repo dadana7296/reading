@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 12; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 13; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -30,6 +30,7 @@ export default {
 
       if (req.method === "GET" && parts[0] === "ping") return json({ ok: true, version: SERVER_VERSION });
       if (req.method === "GET" && parts[0] === "search") return json(await search(url, env));
+      if (parts[0] === "blocks" && req.method === "PATCH" && parts.length === 2) return json(await editBlock(parts[1], await req.json(), env));
       if (parts[0] === "blocks" && req.method === "DELETE" && parts.length === 2) { await notion(env, "blocks/" + parts[1], "DELETE"); return json({ ok: true }); }
       if (parts[0] === "books") {
         if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
@@ -360,20 +361,24 @@ async function addNote(id, q, env) {
   const paras = lines.map(paraBlock);
   const blocks = await pageBlocks(id, env);
   const sec = sections(blocks)[kind];
+  // 새로 생긴 줄의 id를 돌려줘서 앱이 노션을 다시 읽지 않아도 되게 해요
+  const newIds = (r) => (r.results || []).filter((x) => x.type === "paragraph" && blockText(x).trim()).map((x) => x.id).slice(-paras.length);
   if (!sec) {
-    await notion(env, `blocks/${id}/children`, "PATCH", { children: [divider(), headerBlock(kind), ...paras] });
-    return { ok: true };
+    const r = await notion(env, `blocks/${id}/children`, "PATCH", { children: [divider(), headerBlock(kind), ...paras] });
+    return { ok: true, items: newIds(r).map((bid, i) => ({ id: bid, text: lines[i] })) };
   }
   let last = sec.h;
   for (let i = sec.h + 1; i < sec.end; i++) if (blockText(blocks[i]).trim() || blocks[i].type !== "paragraph") last = i;
   const empty = last === sec.h ? blocks.slice(sec.h + 1, sec.end).find((b) => b.type === "paragraph" && !blockText(b).trim()) : null;
+  let ids = [];
   if (empty) {
     await notion(env, `blocks/${empty.id}`, "PATCH", { paragraph: { rich_text: paras[0].paragraph.rich_text } });
-    if (paras.length > 1) await notion(env, `blocks/${id}/children`, "PATCH", { children: paras.slice(1), after: empty.id });
+    ids.push(empty.id);
+    if (paras.length > 1) ids.push(...newIds(await notion(env, `blocks/${id}/children`, "PATCH", { children: paras.slice(1), after: empty.id })).slice(-(paras.length - 1)));
   } else {
-    await notion(env, `blocks/${id}/children`, "PATCH", { children: paras, after: blocks[last].id });
+    ids = newIds(await notion(env, `blocks/${id}/children`, "PATCH", { children: paras, after: blocks[last].id }));
   }
-  return { ok: true };
+  return { ok: true, items: ids.map((bid, i) => ({ id: bid, text: lines[i] })) };
 }
 async function listNotes(id, env) {
   const blocks = await pageBlocks(id, env);
@@ -392,4 +397,15 @@ async function listOptions(env) {
   const db = await notion(env, "databases/" + NOTION_DB_ID);
   const opt = (name) => (db.properties[name]?.select?.options || []).map((o) => o.name);
   return { options: { category: opt("카테고리"), publisher: opt("출판사"), form: opt("형태"), own: opt("소장 방식"), platform: opt("플랫폼") } };
+}
+
+
+// 기록 한 줄 고치기 (문단·글머리표·인용 등 글자가 있는 블록)
+async function editBlock(id, q, env) {
+  const text = String(q.text || "").trim();
+  if (!text) throw new Error("내용이 비어 있어요");
+  const b = await notion(env, "blocks/" + id);
+  if (!b[b.type] || !Array.isArray(b[b.type].rich_text)) throw new Error("이 칸은 앱에서 고칠 수 없어요");
+  await notion(env, "blocks/" + id, "PATCH", { [b.type]: { rich_text: textChunks(text) } });
+  return { ok: true };
 }

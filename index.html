@@ -369,6 +369,17 @@
   .recap-list li:first-child { border-top: 0; }
   .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
   .recap-list span { color: var(--sub); flex: none; }
+  .note-prev { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .np-sec { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: #fbf8f2; border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--ink); }
+  .np-sec h4 { margin: 0 0 4px; font-size: 13px; }
+  .np-sec h4 span { color: var(--sub); font-weight: 500; font-size: 12px; }
+  .np-sec p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .np-sec .np-more { color: var(--sub); font-size: 12px; }
+  .q-del p { cursor: text; }
+  .np-pull { justify-self: center; font-size: 12px; }
+  .np-pull small { color: var(--sub); font-size: 11px; }
+  .q-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .q-edit-acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: -6px; }
   .del-link { display: block; margin: 10px auto 0; border: 0; background: none; color: #b5483a; font: inherit; font-size: 13px; text-decoration: underline; }
   .btn.danger { background: #b5483a; border-color: #b5483a; color: #fff; }
   .q-del { display: flex; gap: 8px; align-items: flex-start; }
@@ -599,7 +610,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01l";
+const APP_VERSION = "2026-12-01n";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1408,6 +1419,7 @@ function openDetail(id) {
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
       <button class="btn wide" id="editInfo">책 정보 수정 (저자·카테고리·날짜 등)</button>
       <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
+      <div class="note-prev" id="notePrev"></div>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
     </div>
@@ -1424,6 +1436,7 @@ function openDetail(id) {
   $("editInfo").onclick = () => openInfoForm(b);
   $("delBook").onclick = () => confirmDeleteBook(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
+  loadNotePreview(b);
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
 }
@@ -1463,7 +1476,15 @@ async function changeBook(b, patch) {
 
 // ───────── 기록: 요약 · 문장 · 관계도 · 할말 (노션 책 페이지 본문 칸과 연동) ─────────
 const NOTE_KINDS = [["sum", "요약", "📝"], ["quote", "문장", "💬"], ["rel", "관계도", "🕸️"], ["talk", "할말", "✍️"]];
-const notesCache = {};
+// 기록은 기기에 저장해 두고, 노션 → 앱은 '노션에서 불러오기'를 눌렀을 때만 가져와요
+const notesCache = store.get("notesCache", {});
+const saveNotes = () => store.set("notesCache", notesCache);
+async function pullNotes(b) {
+  const { notes } = await api(`/books/${b.id}/notes`);
+  notesCache[b.id] = { ...notes, _at: Date.now() }; saveNotes();
+  return notesCache[b.id];
+}
+const pulledAt = (n) => (n && n._at ? new Date(n._at + 9 * 3600e3).toISOString().slice(5, 16).replace("T", " ").replace("-", "/") : "");
 const parseRel = (line) => { const m = line.match(/^(.+?)\s*[—–-]+\s*(.+?)\s*[—–-]+\s*(.+)$/); return m ? { a: m[1].trim(), r: m[2].trim(), b: m[3].trim() } : null; };
 function relGraph(lines) {
   const rels = lines.map(parseRel).filter(Boolean);
@@ -1477,6 +1498,30 @@ function relGraph(lines) {
     return `<circle cx="${x}" cy="${y}" r="17" fill="${c}"/><text x="${x}" y="${y}" text-anchor="middle" dy="5" fill="${inkOn(c)}" class="rg-ini">${esc([...n][0])}</text><text x="${x}" y="${y + 31}" text-anchor="middle" class="rg-name">${esc(n)}</text>`; }).join("");
   return `<svg class="rel-graph" viewBox="0 0 ${W} ${H}">${edges}${nodes}</svg>`;
 }
+// 책 상세에 노션 기록 미리보기 (노션에서 쓴 것도 그대로 보여요)
+function loadNotePreview(b) {
+  const box = $("notePrev"); if (!box) return;
+  const draw = (notes) => {
+    if (!$("notePrev")) return;
+    const parts = NOTE_KINDS.map(([k, n, ic]) => {
+      const list = (notes[k] || []).map((x) => (typeof x === "string" ? x : x.text));
+      if (!list.length) return "";
+      const body = k === "rel" ? relGraph(list) : list.slice(0, k === "talk" ? 4 : 3).map((t) => `<p>${esc(t)}</p>`).join("") + (list.length > (k === "talk" ? 4 : 3) ? `<p class="np-more">… ${list.length}줄 모두 보기</p>` : "");
+      return `<button class="np-sec" data-np="${k}"><h4>${ic} ${n} <span>${list.length}</span></h4>${body}</button>`;
+    }).join("");
+    const at = pulledAt(notes);
+    $("notePrev").innerHTML = (parts || `<p class="hint" style="text-align:center;margin:8px 0 0">${notes._at ? "기록이 아직 없어요." : "노션에 적어둔 기록은 아래 버튼으로 가져와요."}</p>`)
+      + `<button class="chip np-pull" id="npPull">⟳ 노션에서 기록 불러오기${at ? ` <small>(${at})</small>` : ""}</button>`;
+    $("notePrev").querySelectorAll("[data-np]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.np)));
+    $("npPull").onclick = async () => {
+      $("npPull").disabled = true; $("npPull").textContent = "불러오는 중…";
+      try { draw(await pullNotes(b)); toast("노션에서 불러왔어요"); } catch (e) { toast("불러오기 실패: " + e.message, true); draw(notesCache[b.id] || {}); }
+    };
+  };
+  if (isDemo() || serverVersion < 8) return;
+  draw(notesCache[b.id] || {});
+}
+
 function openNoteForm(b, kind, keep = {}) {
   const [, name, ic] = NOTE_KINDS.find(([k]) => k === kind);
   const isRel = kind === "rel", isQuote = kind === "quote";
@@ -1513,8 +1558,9 @@ function openNoteForm(b, kind, keep = {}) {
     if (serverVersion < 8) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     $("nSave").disabled = true;
     try {
-      await api(`/books/${b.id}/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, page, text }) });
-      delete notesCache[b.id];
+      const res = await api(`/books/${b.id}/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, page, text }) });
+      const n = notesCache[b.id] || (notesCache[b.id] = {});
+      n[kind] = [...(n[kind] || []), ...(res.items || [{ id: null, text: (kind === "quote" && page ? page + "p " : "") + text }])]; saveNotes();
       toast("노션에 저장했어요");
       openNoteForm(b, kind, isRel ? { a: $("nA").value.trim() } : {});
     } catch (e) { $("nSave").disabled = false; toast("저장 실패: " + e.message, true); }
@@ -1524,23 +1570,42 @@ function openNoteForm(b, kind, keep = {}) {
     const list = notes[kind] || [];
     if (!list.length) { el.innerHTML = `<p class="hint">아직 기록이 없어요.</p>`; return; }
     const texts = list.map((x) => (typeof x === "string" ? x : x.text));
-    el.innerHTML = (isRel ? relGraph(texts) : "") + list.slice().reverse().map((x) => typeof x === "string"
-      ? `<p class="q-item">${esc(x)}</p>`
-      : `<div class="q-item q-del"><p>${esc(x.text)}</p><button class="q-x" data-del="${esc(x.id)}" aria-label="지우기">✕</button></div>`).join("");
+    el.innerHTML = (isRel ? relGraph(texts) : "") + list.slice().reverse().map((x) => typeof x === "string" || !x.id
+      ? `<p class="q-item">${esc(typeof x === "string" ? x : x.text)}</p>`
+      : `<div class="q-item q-del"><p data-edit="${esc(x.id)}" title="눌러서 고치기">${esc(x.text)}</p><button class="q-x" data-del="${esc(x.id)}" aria-label="지우기">✕</button></div>`).join("");
+    // 줄을 누르면 그 자리에서 고치기 → 노션에도 반영
+    el.querySelectorAll("[data-edit]").forEach((pEl) => (pEl.onclick = () => {
+      if (pEl.querySelector("textarea")) return;
+      const id = pEl.dataset.edit, item = list.find((x) => x.id === id), old = item.text;
+      pEl.innerHTML = `<textarea class="q-text" rows="${Math.min(10, Math.max(2, Math.ceil(old.length / 22)))}">${esc(old)}</textarea><span class="q-edit-acts"><button class="chip" data-c>취소</button><button class="chip on" data-s>저장</button></span>`;
+      const ta = pEl.querySelector("textarea"); ta.focus();
+      pEl.querySelector("[data-c]").onclick = (e) => { e.stopPropagation(); show(notes); };
+      pEl.querySelector("[data-s]").onclick = async (e) => {
+        e.stopPropagation();
+        const v = ta.value.trim(); if (!v || v === old) { show(notes); return; }
+        try { await api("/blocks/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: v }) }); item.text = v; notesCache[b.id] = notes; saveNotes(); show(notes); toast("노션에도 고쳤어요"); }
+        catch (err) { toast("고치기 실패: " + err.message, true); }
+      };
+    }));
     el.querySelectorAll("[data-del]").forEach((btn) => (btn.onclick = async () => {
       // 한 번 누르면 확인, 한 번 더 누르면 지워요
       if (!btn.classList.contains("sure")) { el.querySelectorAll(".q-x.sure").forEach((o) => { o.classList.remove("sure"); o.textContent = "✕"; }); btn.classList.add("sure"); btn.textContent = "지우기"; return; }
       btn.disabled = true;
       try {
         await api("/blocks/" + btn.dataset.del, { method: "DELETE" });
-        notes[kind] = list.filter((x) => x.id !== btn.dataset.del); notesCache[b.id] = notes; show(notes); toast("지웠어요 (노션 휴지통에서 되살릴 수 있어요)");
+        notes[kind] = list.filter((x) => x.id !== btn.dataset.del); notesCache[b.id] = notes; saveNotes(); show(notes); toast("지웠어요 (노션 휴지통에서 되살릴 수 있어요)");
       } catch (e) { btn.disabled = false; toast("지우기 실패: " + e.message, true); }
     }));
   };
   if (isDemo() || serverVersion < 8) { $("nList").innerHTML = `<p class="hint">${isDemo() ? "미리보기에서는 보이지 않아요." : "서버가 바뀌면 보여요."}</p>`; return; }
-  if (notesCache[b.id]) show(notesCache[b.id]);
-  api(`/books/${b.id}/notes`).then(({ notes }) => { notesCache[b.id] = notes; show(notes); })
-    .catch((e) => { const el = $("nList"); if (el && !notesCache[b.id]) el.innerHTML = `<p class="hint">불러오지 못했어요: ${esc(e.message)}</p>`; });
+  const n0 = notesCache[b.id];
+  const head = document.querySelector(".q-h");
+  head.innerHTML = `${name} 기록 <button class="chip np-pull" id="nPull">⟳ 노션에서 불러오기${n0 && n0._at ? ` <small>(${pulledAt(n0)})</small>` : ""}</button>`;
+  $("nPull").onclick = async () => {
+    $("nPull").disabled = true; $("nPull").textContent = "불러오는 중…";
+    try { await pullNotes(b); toast("노션에서 불러왔어요"); openNoteForm(b, kind); } catch (e) { toast("불러오기 실패: " + e.message, true); $("nPull").disabled = false; }
+  };
+  if (n0) show(n0); else $("nList").innerHTML = `<p class="hint">노션에 적어둔 기록은 '노션에서 불러오기'로 가져와요.</p>`;
 }
 
 // ───────── 별점: 끌거나 눌러서 반 개 단위, 또는 목록에서 고르기 ─────────
