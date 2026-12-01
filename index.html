@@ -561,6 +561,19 @@
   .props-all { display: flex; gap: 8px; margin-top: 14px; }
 
   .tb-book.vol { box-shadow: inset 0 -1px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.15); }
+  .vset { display: flex; align-items: flex-end; gap: 1px; border: 0; padding: 0; background: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .vset .spine { flex: none; }
+  .vset.stopped { opacity: .45; }
+  .vset.dragging { opacity: .3; }
+  /* 낱권 관리 */
+  .vl-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .vl-row:first-of-type { border-top: 0; }
+  .vl-th { width: 34px; height: 48px; border-radius: 3px; overflow: hidden; background: #eee; display: flex; }
+  .vl-th img { width: 100%; height: 100%; object-fit: cover; }
+  .vl-mid b { font-size: 14px; } .vl-mid small { display: block; color: var(--sub); font-size: 12px; }
+  .vl-mid input { width: 70px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13px; }
+  .vl-acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .vl-acts .chip { padding: 5px 9px; font-size: 12px; }
   /* 웹소설 표지 없을 때 */
   .ph.web { background-image: linear-gradient(165deg, rgba(255,255,255,.18), rgba(0,0,0,.28)) !important; justify-content: center; text-align: center; }
   .ph-web { position: absolute; left: 6px; right: 6px; bottom: 7px; font-family: var(--sans); font-size: 9px; font-weight: 600; opacity: .85; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -747,7 +760,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-03c";
+const APP_VERSION = "2026-12-03d";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -865,9 +878,18 @@ let shelfFilter = "전체";
 
 // 웹소설 단행본: 판형이 없으면 46판(128×188)으로, 여러 권이면 권수만큼 두껍게
 const isWeb = (b) => b.form === "웹소설";
-const volsOf = (b) => Math.max(1, Math.round(b.volumes || 1));
+// 여러 권짜리 책: 낱권 목록(vols)이 있으면 권마다 실제 판형·쪽수·표지·책등으로 따로 보여요 (기록은 한 페이지)
+const hasVolList = (b) => Array.isArray(b.vols) && b.vols.length > 1;
+const volsOf = (b) => (hasVolList(b) ? b.vols.length : Math.max(1, Math.round(b.volumes || 1)));
 const sizeOf = (b) => b.size || (isWeb(b) ? "128*188" : "");
-const totalThickMM = (b) => (b.pages || 280 * volsOf(b)) * 0.06 + 4 * volsOf(b); // 전체페이지가 없으면 1권 280쪽으로 어림
+function volViews(b) {
+  if (!hasVolList(b)) return [b];
+  return b.vols.map((v, i) => ({ ...b, _vol: i + 1, isbn: v.isbn || "", pages: v.pages || null, size: v.size || b.vols[0].size || b.size || "",
+    volumes: 1, vols: null, cover: i ? (b.volCovers || {})[i + 1] || "" : b.cover, spine: i ? (b.volSpines || {})[i + 1] || "" : b.spine }));
+}
+const totalThickMM = (b) => hasVolList(b)
+  ? volViews(b).reduce((sum, v) => sum + (v.pages || 280) * 0.06 + 4, 0)
+  : (b.pages || 280 * volsOf(b)) * 0.06 + 4 * volsOf(b); // 전체페이지가 없으면 1권 280쪽으로 어림
 function bookDims(b, MM) {
   const s = parseSize(sizeOf(b));
   const h = (s ? s.h : 210) * MM;              // 판형 없으면 평균 210mm
@@ -903,7 +925,15 @@ function shelfGeometry() {
 function toItems(list, MM, maxH) {
   const items = [];
   for (const b of list) {
-    const d = bookDims(b, MM), mode = displayOf(b);
+    const mode = displayOf(b);
+    if (hasVolList(b)) {
+      const vs = volViews(b), ds = vs.map((v) => bookDims(v, MM));
+      if (mode === "전면") items.push({ type: "face", b: vs[0], w: ds[0].w, h: ds[0].h });
+      else if (mode === "눕힘") items.push({ type: "pile", books: vs, w: Math.max(...ds.map((d) => d.h)), h: ds.reduce((n, d) => n + d.t, 0) });
+      else items.push({ type: "set", b, views: vs, dims: ds, w: ds.reduce((n, d) => n + d.t, 0) + vs.length - 1, h: Math.max(...ds.map((d) => d.h)) });
+      continue;
+    }
+    const d = bookDims(b, MM);
     if (mode === "눕힘") {
       const last = items[items.length - 1];
       if (last && last.type === "pile" && last.h + d.t <= maxH - 4) { last.books.push(b); last.h += d.t; last.w = Math.max(last.w, d.h); continue; }
@@ -916,15 +946,21 @@ function toItems(list, MM, maxH) {
 function pack(items, width) {
   const cubbies = [[]]; let used = 0;
   for (const it of items) {
-    const need = it.w + (used ? (it.type === "spine" && cubbies.at(-1).at(-1)?.type === "spine" ? 1 : 10) : 0);
+    const need = it.w + (used ? (isSp(it) && isSp(cubbies.at(-1).at(-1)) ? 1 : 10) : 0);
     if (used && used + need > width) { cubbies.push([]); used = 0; }
     used += used ? need : it.w;
     cubbies.at(-1).push(it);
   }
   return cubbies;
 }
+const isSp = (it) => !!it && (it.type === "spine" || it.type === "set");
 function itemHtml(it, MM) {
   if (it.type === "spine") return spineEl(it.b, it.w, it.h);
+  if (it.type === "set") return `<button class="vset ${it.b.status === "중단" ? "stopped" : ""}" data-id="${esc(it.b.id)}" aria-label="${esc(it.b.title)} 전 ${it.views.length}권" style="width:${it.w}px;height:${it.h}px">${it.views.map((v, i) => {
+    const c = colorOf(it.b.title), d = it.dims[i];
+    const inner = v.spine ? `<img src="${esc(v.spine)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span class="vt">${esc(it.b.title)} ${i + 1}</span>`;
+    return `<span class="spine" style="width:${d.t}px;height:${d.h}px;background:${c};color:${inkOn(c)}">${inner}</span>`;
+  }).join("")}</button>`;
   if (it.type === "face") return faceEl(it.b, it.w, it.h);
   return `<div class="pile">${it.books.map((b) => lyingEl(b, MM)).join("")}</div>`;
 }
@@ -1554,7 +1590,7 @@ function renderShelf() {
   const its = toItems(list, MM, rowH).map((it) => ({ ...it, ord: orderOf(it.b || it.books[0]) }))
     .concat(inShelf.map((k) => ({ type: "prop", name: k, w: propW(k, propH), ord: propPos[k].order ?? null, html: () => propHtml(k, propH) })))
     .sort((p, q) => (p.ord ?? Infinity) - (q.ord ?? Infinity));
-  const gap = (p, q) => (p.type === "spine" && q.type === "spine" ? 1 : 6);
+  const gap = (p, q) => (isSp(p) && isSp(q) ? 1 : 6);
   const keyOfIt = (it) => (it.type === "prop" ? "p:" + it.name : (it.b || it.books[0]).id);
   const wantX = (it) => { const v = xPos[keyOfIt(it)]; return v == null ? null : Math.round(v * usable); };
   const shelves = [[]]; let used = 0;
@@ -2207,7 +2243,7 @@ function openDetail(id) {
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
-      <button class="btn wide" id="setVols">${volsOf(b) > 1 ? `전 ${volsOf(b)}권 · 권수 바꾸기` : "여러 권짜리예요 (권수 넣기)"}</button>
+      <button class="btn wide" id="setVols">${volsOf(b) > 1 ? `전 ${volsOf(b)}권 · ${isWeb(b) ? "권수 바꾸기" : "낱권 관리"}` : "여러 권짜리예요"}</button>
       <button class="btn wide" id="editInfo">책 정보 수정 (저자·카테고리·날짜 등)</button>
       <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
       <div class="note-prev" id="notePrev"></div>
@@ -2226,7 +2262,7 @@ function openDetail(id) {
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
   $("editInfo").onclick = () => openInfoForm(b);
-  $("setVols").onclick = () => openVolForm(b);
+  $("setVols").onclick = () => (isWeb(b) ? openVolForm(b) : openVolManager(b));
   $("delBook").onclick = () => confirmDeleteBook(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
   loadNotePreview(b);
@@ -2507,6 +2543,70 @@ function openVolForm(b) {
   };
 }
 
+// ───────── 낱권 관리 (출판된 여러 권짜리: 권마다 판형·쪽수·이미지, 기록은 한 페이지) ─────────
+let vlDraft = null;
+function openVolManager(b, draft) {
+  const saved = hasVolList(b) ? b.vols : [{ isbn: b.isbn || "", pages: b.pages || null, size: b.size || "" }];
+  vlDraft = draft || { id: b.id, list: saved.map((v) => ({ ...v })) };
+  const list = vlDraft.list, views = volViews(b);
+  const dirty = JSON.stringify(list) !== JSON.stringify(saved);
+  const vm = b.title.match(/(?<=\D)\s*[\(\[]?\s*(제\s*)?(\d{1,2})\s*(권|부)?\s*[\)\]]?\s*$/);
+  const cleanT = vm && vm.index > 0 ? b.title.slice(0, vm.index).replace(/[\s.:·,-]+$/, "").trim() : "";
+  const fmt = (v) => [v.pages ? v.pages + "쪽" : "쪽수 없음", parseSize(v.size) ? v.size.replace("*", "×") + "mm" : "판형 없음"].join(" · ");
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">낱권 관리 · 『${esc(cleanT || b.title)}』</h2>
+    <p class="hint" style="margin-top:0">기록(상태·날짜·별점·요약·문장 등)은 이 한 페이지에 모이고, 책장과 높이에는 권마다 실제 판형·쪽수로 따로 보여요.</p>
+    <div id="vlList">${list.map((v, i) => {
+      const view = !dirty && views[i];
+      return `<div class="vl-row"><span class="vl-th">${view && view.cover ? `<img src="${esc(view.cover)}" alt="" onerror="imgFailed(this)">` : ""}</span>
+        <span class="vl-mid"><b>${i + 1}권</b><small>${fmt(v)}${v.isbn ? " · " + esc(v.isbn) : ""}</small>
+          ${!v.isbn ? `<small>쪽수 <input data-vp="${i}" inputmode="numeric" value="${v.pages || ""}"> 판형 <input data-vs="${i}" value="${esc(v.size || "")}" placeholder="128*188"></small>` : ""}</span>
+        <span class="vl-acts">${view ? `<button class="chip" data-vc="${i + 1}">표지</button><button class="chip" data-vsp="${i + 1}">책등</button>` : ""}${i > 0 ? `<button class="chip" data-vdel="${i}">빼기</button>` : ""}</span></div>`;
+    }).join("")}</div>
+    ${dirty ? `<p class="hint">권마다 표지·책등은 저장한 뒤에 올릴 수 있어요.</p>` : ""}
+    <div class="d-acts">
+      ${!isDemo() ? `<button class="btn wide" id="vlFind">${list.length + 1}권 찾아서 추가 (국립중앙도서관)</button>` : ""}
+      <button class="btn wide" id="vlManual">${list.length + 1}권 직접 추가</button>
+    </div>
+    <div id="vlResults"></div>
+    ${cleanT && cleanT !== b.title ? `<label class="check"><input type="checkbox" id="vlTitle" checked> 저장할 때 제목에서 권 번호 빼기: 「${esc(cleanT)}」</label>` : ""}
+    <div class="d-acts"><button class="btn" id="vlBack">닫기</button><button class="btn primary" id="vlSave">저장</button></div>
+    ${hasVolList(b) ? `<button class="del-link" id="vlUndo">여러 권 묶음 풀기 (1권만 남기기)</button>` : ""}`);
+  const rerender = () => openVolManager(b, vlDraft);
+  document.querySelectorAll("[data-vp]").forEach((el) => (el.onchange = () => { list[+el.dataset.vp].pages = parseInt(el.value, 10) || null; }));
+  document.querySelectorAll("[data-vs]").forEach((el) => (el.onchange = () => { const sz = parseSize(el.value); list[+el.dataset.vs].size = sz ? `${sz.w}*${sz.h}` : ""; }));
+  document.querySelectorAll("[data-vdel]").forEach((el) => (el.onclick = () => { list.splice(+el.dataset.vdel, 1); rerender(); }));
+  document.querySelectorAll("[data-vc]").forEach((el) => (el.onclick = () => pickImage(b, "cover", +el.dataset.vc)));
+  document.querySelectorAll("[data-vsp]").forEach((el) => (el.onclick = () => pickImage(b, "spine", +el.dataset.vsp)));
+  $("vlManual").onclick = () => { list.push({ isbn: "", pages: null, size: list.at(-1).size || "" }); rerender(); };
+  if ($("vlFind")) $("vlFind").onclick = async () => {
+    $("vlResults").innerHTML = `<p class="hint">찾는 중…</p>`;
+    try {
+      const q = new URLSearchParams({ title: cleanT || b.title });
+      if (b.publisher) q.set("publisher", b.publisher);
+      let rs = (await api("/search?" + q)).results || [];
+      const have = new Set(list.map((v) => v.isbn).filter(Boolean));
+      rs = rs.filter((r) => !r.ebook && !have.has(r.isbn));
+      $("vlResults").innerHTML = rs.length ? `<p class="count">눌러서 ${list.length + 1}권으로 추가해요</p>` + rs.slice(0, 20).map((r, i) => `<button class="result" data-vr="${i}" style="width:100%;text-align:left;font:inherit"><h3>${esc(r.title)}</h3><div class="meta">${esc(cleanPub(r.publisher))}${r.pages ? " · " + r.pages + "쪽" : ""}${r.size ? " · " + esc(r.size) : ""}${r.date ? " · " + r.date.slice(0, 4) + "년" : ""}</div></button>`).join("")
+        : `<p class="hint">더 찾지 못했어요. 직접 추가해 주세요.</p>`;
+      $("vlResults").querySelectorAll("[data-vr]").forEach((el) => (el.onclick = () => { const r = rs[+el.dataset.vr]; list.push({ isbn: r.isbn || "", pages: r.pages || null, size: r.size || "" }); rerender(); }));
+    } catch (e) { $("vlResults").innerHTML = `<p class="hint">검색 실패: ${esc(e.message)}</p>`; }
+  };
+  $("vlBack").onclick = () => { vlDraft = null; openDetail(b.id); };
+  const save = (lst) => {
+    if (!isDemo() && serverVersion < 16) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    const multi = lst.length > 1;
+    const patch = { vols: multi ? lst : [], volumes: multi ? lst.length : null, isbn: lst[0].isbn || b.isbn || "", size: lst[0].size || b.size || "" };
+    const sum = lst.reduce((n, v) => n + (v.pages || 0), 0);
+    patch.pages = multi ? sum || null : lst[0].pages || null;
+    if ($("vlTitle") && $("vlTitle").checked) patch.title = cleanT;
+    vlDraft = null;
+    if (isDemo()) { replaceBook({ ...b, ...patch, vols: multi ? lst : null }); openVolManager(books.find((x) => x.id === b.id)); toast("미리보기라 노션에는 저장되지 않아요"); return; }
+    changeBook(b, patch);
+  };
+  $("vlSave").onclick = () => save(list);
+  if ($("vlUndo")) $("vlUndo").onclick = () => save([list[0]]);
+}
+
 // ───────── 책 지우기 (노션 휴지통으로) ─────────
 function confirmDeleteBook(b) {
   openSheet(`<h2 style="margin:0 0 8px;font-size:18px">『${esc(b.title)}』을 지울까요?</h2>
@@ -2605,24 +2705,27 @@ async function fillAllMissing() {
 
 // ───────── 이미지 올리기 (크기를 줄여서) ─────────
 let pending = null;
-function pickImage(b, kind) { pending = { b, kind }; $("fileInput").value = ""; $("fileInput").click(); }
+function pickImage(b, kind, vol = 1) { pending = { b, kind, vol }; $("fileInput").value = ""; $("fileInput").click(); }
 $("fileInput").onchange = async () => {
   const file = $("fileInput").files[0];
   if (!file || !pending) return;
-  const { b, kind } = pending; pending = null;
+  const { b, kind, vol } = pending; pending = null;
   try {
     const blob = await shrink(file, kind === "cover" ? 900 : 1100);
     if (isDemo()) {
-      replaceBook({ ...b, [kind]: URL.createObjectURL(blob) }); openDetail(b.id);
+      const url = URL.createObjectURL(blob), key = kind === "cover" ? "volCovers" : "volSpines";
+      replaceBook(vol > 1 ? { ...b, [key]: { ...(b[key] || {}), [vol]: url } } : { ...b, [kind]: url });
+      if (vol > 1 || $("vlList")) openVolManager(books.find((x) => x.id === b.id)); else openDetail(b.id);
       toast("미리보기라 저장은 안 돼요"); return;
     }
+    if (vol > 1 && serverVersion < 16) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     toast("올리는 중…");
-    const { book } = await api(`/books/${b.id}/image?kind=${kind}`, {
+    const { book } = await api(`/books/${b.id}/image?kind=${kind}${vol > 1 ? "&vol=" + vol : ""}`, {
       method: "POST", headers: { "Content-Type": blob.type }, body: blob,
     });
     replaceBook(book);
-    if ($("sheetBg")) openDetail(book.id);
-    toast(kind === "cover" ? "표지를 올렸어요" : "책등을 올렸어요");
+    if ($("vlList")) openVolManager(book); else if ($("sheetBg")) openDetail(book.id);
+    toast(`${vol > 1 ? vol + "권 " : ""}${kind === "cover" ? "표지를" : "책등을"} 올렸어요`);
   } catch (e) {
     toast("이미지 올리기 실패: " + e.message, true);
   }
@@ -2743,9 +2846,9 @@ async function addBook(r, status, el) {
     const { book } = await api("/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     replaceBook(book);
     const acts = el.closest(".acts");
-    acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button><button class="btn" data-vols>여러 권이면 권수 넣기</button>`;
+    acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button><button class="btn" data-vols>여러 권짜리면 다음 권 추가</button>`;
     acts.querySelector("[data-pickgenre]").onclick = () => openDetail(book.id);
-    acts.querySelector("[data-vols]").onclick = () => openVolForm(books.find((x) => x.id === book.id) || book);
+    acts.querySelector("[data-vols]").onclick = () => { const bk = books.find((x) => x.id === book.id) || book; isWeb(bk) ? openVolForm(bk) : openVolManager(bk); };
     toast("노션에 추가했어요");
   } catch (e) {
     el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = false));
@@ -2926,10 +3029,10 @@ function renderHeight(box) {
   const stackH = Math.round(mm * px);
   const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
   // 여러 권짜리는 낱권으로 나눠서 쌓아요 (같은 색, 권마다 살짝 어긋나게)
-  const pile = done.flatMap((b) => {
+  const pile = done.flatMap((b) => hasVolList(b) ? volViews(b) : [b]).flatMap((b) => {
     const n = volsOf(b), s = parseSize(sizeOf(b)), t = Math.max(2, (thickMM(b) / n) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
     const inner = b.spine && t >= 5 ? `<span class="rot" style="width:${t.toFixed(1)}px;height:${w}px"><img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)"></span>` : "";
-    return Array.from({ length: n }, (_, i) => `<button class="tb-book ${n > 1 ? "vol" : ""}" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${(hash(b.id + i) % 7) - 3}px)" aria-label="${esc(b.title)}${n > 1 ? ` ${i + 1}권` : ""}">${inner}</button>`);
+    return Array.from({ length: n }, (_, i) => `<button class="tb-book ${n > 1 ? "vol" : ""}" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${(hash(b.id + i) % 7) - 3}px)" aria-label="${esc(b.title)}${b._vol ? ` ${b._vol}권` : n > 1 ? ` ${i + 1}권` : ""}">${inner}</button>`);
   }).reverse().join("");
   const ticks = [];
   for (let t = stepMM; t * px <= stackH + stepMM * px * 0.5; t += stepMM) ticks.push(t);
@@ -2943,7 +3046,7 @@ function renderHeight(box) {
       <div class="tall-pile" style="height:${stackH}px">${pile}</div>
       <div class="tall-ruler" style="height:${stackH}px">${ticks.map((t) => `<span style="bottom:${(t * px).toFixed(0)}px">${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span>`).join("")}</div>
     </div><div class="tall-ground"></div>` : `<p class="empty">완독한 책이 생기면 여기에 쌓여요.</p>`}
-    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.06mm + 표지 4mm). 웹소설은 46판, 1권 280쪽으로 치고 권수만큼 쌓아요. 책을 누르면 정보가 열려요.</p>
+    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.06mm + 표지 4mm). 여러 권짜리 책은 권마다 실제 판형·쪽수로, 웹소설은 46판·1권 280쪽으로 치고 권수만큼 쌓아요. 책을 누르면 정보가 열려요.</p>
   </div>`;
   box.querySelectorAll("[data-scope]").forEach((el) => (el.onclick = () => { heightScope = el.dataset.scope; renderHeight(box); }));
   box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));

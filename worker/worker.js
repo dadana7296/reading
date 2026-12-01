@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 15; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 16; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 const GENRES = ["픽션", "논픽션", "시"];
 
@@ -44,7 +44,7 @@ export default {
         if (req.method === "POST" && parts.length === 3 && (parts[2] === "note" || parts[2] === "quote")) return json(await addNote(parts[1], await req.json(), env));
         if (req.method === "GET" && parts.length === 3 && parts[2] === "notes") return json(await listNotes(parts[1], env));
         if (req.method === "POST" && parts.length === 3 && parts[2] === "image") {
-          return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env));
+          return json(await uploadImage(parts[1], url.searchParams.get("kind"), req, env, parseInt(url.searchParams.get("vol") || "1", 10) || 1));
         }
       }
       return json({ error: "없는 주소예요" }, 404);
@@ -167,8 +167,13 @@ function toBook(page) {
   const spines = fileList(p["책등"]);
   // 예전 책은 표지 칸에 책등(bookspine) 이미지가 같이 들어 있어서 이름으로 구분
   const isSpine = (f) => /spine|책등/i.test(f.name);
-  const cover = covers.find((f) => !isSpine(f));
-  const spine = spines[0] || covers.find(isSpine);
+  // 여러 권짜리: 2권부터는 파일 이름 끝에 -v2, -v3 … (1권은 이름에 번호 없음)
+  const volNo = (f) => +((f.name.match(/-v(\d+)\./) || [])[1] || 1);
+  const cover = covers.find((f) => !isSpine(f) && volNo(f) === 1);
+  const spine = spines.find((f) => volNo(f) === 1) || covers.find((f) => isSpine(f) && volNo(f) === 1);
+  const byVol = (list) => Object.fromEntries(list.filter((f) => volNo(f) > 1).map((f) => [volNo(f), f.url]));
+  let vols = null;
+  try { const t = txt(p["낱권"]); if (t) vols = JSON.parse(t); } catch {}
   return {
     id: page.id,
     title: txt(p["이름"]),
@@ -191,6 +196,9 @@ function toBook(page) {
     size: txt(p["판형"]),
     cover: cover ? cover.url : "",
     spine: spine ? spine.url : "",
+    vols: Array.isArray(vols) && vols.length > 1 ? vols : null,
+    volCovers: byVol(covers.filter((f) => !isSpine(f))),
+    volSpines: byVol(spines),
     order: p["책장 순서"]?.number ?? null,
     display: p["진열"]?.select?.name || "",
     created: page.created_time,
@@ -211,6 +219,7 @@ async function listBooks(env) {
   return { books };
 }
 
+const textChunksRT = (t) => { const c = []; for (let i = 0; i < t.length; i += 1900) c.push({ text: { content: t.slice(i, i + 1900) } }); return c.slice(0, 100); };
 const rt = (s) => ({ rich_text: s ? [{ text: { content: String(s).slice(0, 1900) } }] : [] });
 const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국 날짜
 
@@ -270,6 +279,12 @@ async function updateBook(id, b, env) {
   if (b.start !== undefined) props["시작일"] = date(b.start);
   if (b.end !== undefined) props["종료일"] = date(b.end);
   if (b.pages === null || b.pages === "") props["전체페이지"] = { number: null };
+  if (b.vols !== undefined) {
+    // 낱권 정보: [{isbn, pages, size}, …] (1권부터 차례로). 2권 미만이면 지워요
+    const list = Array.isArray(b.vols) ? b.vols.slice(0, 60).map((v) => ({ isbn: String(v.isbn || "").replace(/[^0-9Xx]/g, ""), pages: Number(v.pages) || null, size: String(v.size || "").slice(0, 20) })) : [];
+    const t = list.length > 1 ? JSON.stringify(list) : "";
+    props["낱권"] = { rich_text: t ? textChunksRT(t) : [] };
+  }
   if (b.volumes !== undefined) props["권수"] = { number: b.volumes ? Math.max(1, Math.round(Number(b.volumes))) : null };
   if (b.rating !== undefined) {
     // 반 개 단위 (예: 3.5 → ★★★½)
@@ -311,7 +326,10 @@ async function sendFile(env, blob, filename, contentType) {
   return { type: "file_upload", file_upload: { id: up.id }, name: filename };
 }
 
-async function uploadImage(id, kind, req, env) {
+// 이미 있는 노션 파일은 그대로 다시 넘기면 유지돼요
+const keepFile = (f) => ({ name: f.name, type: "file", file: { url: f.url } });
+const fileVol = (f) => +((f.name.match(/-v(\d+)\./) || [])[1] || 1);
+async function uploadImage(id, kind, req, env, vol = 1) {
   if (kind !== "cover" && kind !== "spine") throw new Error("표지인지 책등인지 알 수 없어요");
   const contentType = req.headers.get("Content-Type") || "image/jpeg";
   if (!contentType.startsWith("image/")) throw new Error("이미지 파일만 올릴 수 있어요");
@@ -319,9 +337,21 @@ async function uploadImage(id, kind, req, env) {
   if (blob.size > 5 * 1024 * 1024) throw new Error("이미지가 너무 커요 (5MB 이하)");
   const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
 
+  if (vol > 1) {
+    // 2권부터: 같은 칸에 이름 끝 -vN 으로 더해요 (같은 권의 예전 이미지만 바꿔요)
+    const cur = await notion(env, "pages/" + id);
+    const prop = kind === "spine" ? "책등" : "표지";
+    const others = fileList(cur.properties[prop]).filter((f) => fileVol(f) !== vol || (kind === "cover" && /spine|책등/i.test(f.name))).map(keepFile);
+    const file = await sendFile(env, blob, `${kind === "spine" ? "bookspine" : "cover"}-v${vol}.${ext}`, contentType);
+    const page = await notion(env, "pages/" + id, "PATCH", { properties: { [prop]: { files: [...others, file] } } });
+    return { book: toBook(page) };
+  }
+
   if (kind === "spine") {
+    const cur = await notion(env, "pages/" + id);
+    const keep = fileList(cur.properties["책등"]).filter((f) => fileVol(f) > 1).map(keepFile);
     const file = await sendFile(env, blob, `bookspine.${ext}`, contentType);
-    const page = await notion(env, "pages/" + id, "PATCH", { properties: { 책등: { files: [file] } } });
+    const page = await notion(env, "pages/" + id, "PATCH", { properties: { 책등: { files: [file, ...keep] } } });
     return { book: toBook(page) };
   }
 
@@ -335,7 +365,8 @@ async function uploadImage(id, kind, req, env) {
     const t = r.headers.get("Content-Type") || "image/png";
     props["책등"] = { files: [await sendFile(env, await r.blob(), oldSpine.name || "bookspine.png", t)] };
   }
-  props["표지"] = { files: [await sendFile(env, blob, `cover.${ext}`, contentType)] };
+  const keepVols = fileList(page.properties["표지"]).filter((f) => fileVol(f) > 1).map(keepFile);
+  props["표지"] = { files: [await sendFile(env, blob, `cover.${ext}`, contentType), ...keepVols] };
   const updated = await notion(env, "pages/" + id, "PATCH", { properties: props });
   return { book: toBook(updated) };
 }
