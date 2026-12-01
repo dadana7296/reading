@@ -697,7 +697,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02j";
+const APP_VERSION = "2026-12-02k";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1134,7 +1134,7 @@ PIC.curtain = (style) => {
   const panel = (x0, w, dir) => {
     const folds = [0.18, 0.38, 0.58, 0.78].map((t) => `<path d="M${x0 + w * t} 8 q${dir * 1.5} 20 ${dir * (t * 4)} 40" stroke="${fold}" stroke-width="3" fill="none"/>`).join("");
     const hem = Array.from({ length: 6 }, (_, i) => `${x0 + (w / 6) * (i + 1)} ${49 + (i % 2 ? 0 : 1.6)}`).join(" L");
-    return `<path d="M${x0} 8h${w}v40 L${hem} L${x0} 49z" fill="${fill}"/>${folds}`;
+    return `<path d="M${x0} 8h${w}v40 L${hem} L${x0} 49z" fill="${fill}"/>`;
   };
   return `<svg viewBox="0 0 118 52">
     <defs><pattern id="cstripe" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f7f1e7"/><rect width="4" height="10" fill="#c9a98a" opacity=".7"/></pattern></defs>
@@ -1153,7 +1153,7 @@ PIC.curtainWide = (style, w, h) => {
     let folds = "";
     for (let i = 1; i < n; i++) { const x = x0 + (pw / n) * i; folds += `<path d="M${x} ${rod + 2} q${dir * 1.5} ${h * 0.45} ${dir * 2} ${h - rod - 4}" stroke="${fold}" stroke-width="3" fill="none"/>`; }
     let hem = ""; for (let i = 0; i <= n * 2; i++) hem += ` L${x0 + pw - (pw / (n * 2)) * i} ${h - 3 + (i % 2 ? 2 : 0)}`;
-    return `<path d="M${x0} ${rod}h${pw}${hem}z" fill="${fill}"/>${folds}`;
+    return `<path d="M${x0} ${rod}h${pw}${hem}z" fill="${fill}"/>`;
   };
   let rings = ""; for (let x = 8; x < w - 4; x += 14) rings += `<circle cx="${x}" cy="${rod - 1}" r="2.3" fill="none" stroke="#9b7a55" stroke-width="1.2"/>`;
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
@@ -1226,11 +1226,11 @@ function wallCurtainSvg(style, w, h, gap, closed) {
   const drape = (x0, dir) => { // dir 1: 왼쪽 커튼(오른쪽 끝이 묶임쪽으로 모임)
     const xi = dir > 0 ? x0 + pw : x0, xo = dir > 0 ? x0 : x0 + pw, pull = dir * pw * 0.45;
     let folds = ""; for (let i = 1; i < 5; i++) { const t = i / 5, xt = xo + (xi - xo) * t; folds += `<path d="M${xt} 6 Q${xt - pull * t * 0.5} ${tie * 0.6} ${xo + (xi - pull - xo) * t * 0.55} ${tie} L${xo + (xi - xo) * t * 0.9} ${h}" stroke="${fold}" stroke-width="2.4" fill="none"/>`; }
-    return `<path d="M${xo} 5 L${xi} 5 Q${xi - pull * 0.3} ${tie * 0.55} ${xi - pull} ${tie} Q${xi - pull * 0.4} ${tie + (h - tie) * 0.5} ${xi} ${h} L${xo} ${h}z" fill="${fill}"/>${folds}<path d="M${xi - pull - dir * 3} ${tie - 2}q${dir * 6} 4 ${dir * 12} -1" stroke="#b98a5c" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    return `<path d="M${xo} 5 L${xi} 5 Q${xi - pull * 0.3} ${tie * 0.55} ${xi - pull} ${tie} Q${xi - pull * 0.4} ${tie + (h - tie) * 0.5} ${xi} ${h} L${xo} ${h}z" fill="${fill}"/><path d="M${xi - pull - dir * 3} ${tie - 2}q${dir * 6} 4 ${dir * 12} -1" stroke="#b98a5c" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   };
   const shut = (x0, pw2) => { let f = ""; for (let i = 1; i < 6; i++) { const x = x0 + (pw2 / 6) * i; f += `<path d="M${x} 6q${i % 2 ? 2 : -2} ${h * 0.5} 0 ${h - 8}" stroke="${fold}" stroke-width="2.6" fill="none"/>`; }
     let hem = ""; for (let i = 0; i <= 12; i++) hem += ` L${x0 + pw2 - (pw2 / 12) * i} ${h - 1 - (i % 2 ? 1.5 : 0)}`;
-    return `<path d="M${x0} 5h${pw2}${hem}z" fill="${fill}"/>${f}`; };
+    return `<path d="M${x0} 5h${pw2}${hem}z" fill="${fill}"/>`; };
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><pattern id="wcStripe" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f7f1e7"/><rect width="5" height="12" fill="#c9a98a" opacity=".7"/></pattern></defs>
     ${closed ? shut(0, w / 2 + 1) + shut(w / 2 - 1, w / 2 + 1) + `<path d="M${w / 2} 6v${h - 7}" stroke="rgba(0,0,0,.08)" stroke-width="1.5"/>` : drape(0, 1) + drape(w - pw, -1)}
     <rect x="-2" y="1.5" width="${w + 4}" height="3.4" rx="1.7" fill="#8f6a44"/><circle cx="0" cy="3.2" r="3" fill="#7a5735"/><circle cx="${w}" cy="3.2" r="3" fill="#7a5735"/></svg>`;
