@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 11; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 12; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -210,7 +210,7 @@ async function createBook(b, env) {
   if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
   if (status === "읽는 중") props["시작일"] = { date: { start: today() } };
   if (status === "완독" || status === "중단") props["종료일"] = { date: { start: today() } };
-  const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, properties: props, children: noteSkeleton() });
+  const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, icon: { type: "external", external: { url: "https://www.notion.so/icons/book-closed_lightgray.svg" } }, properties: props, children: noteSkeleton() });
   return { book: toBook(page) };
 }
 
