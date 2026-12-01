@@ -292,13 +292,13 @@
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
   .bc-top .pic svg { width: 100%; height: 100%; display: block; }
-  .bc-case { background: linear-gradient(90deg, #7b5034, #8f5f3e 6%, #8a5a3a 94%, #6f472e); border-radius: 3px;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 10px 18px -8px rgba(60,35,15,.45); }
-  .bc-case::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--cap); background: linear-gradient(#a3714c, #855636); border-radius: 3px 3px 0 0; }
-  .bc-back { position: absolute; background: linear-gradient(180deg, #2f2119 0%, #3d2b20 55%, #33251c 100%);
-    box-shadow: inset 6px 0 10px -4px rgba(0,0,0,.6), inset -6px 0 10px -4px rgba(0,0,0,.6); }
+  .bc-case { background: linear-gradient(90deg, #e9e5de, #f7f5f1 6%, #f5f3ef 94%, #e4e0d8); border-radius: 3px;
+    box-shadow: 0 14px 22px -12px rgba(80,70,55,.35), 0 0 0 1px rgba(0,0,0,.04); }
+  .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); background: linear-gradient(#ffffff, #ebe8e2); border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .bc-back { position: absolute; background: linear-gradient(180deg, #f1eee8 0%, #ebe7e0 60%, #e6e2da 100%);
+    box-shadow: inset 8px 0 12px -8px rgba(90,75,55,.28), inset -8px 0 12px -8px rgba(90,75,55,.28), inset 0 8px 10px -8px rgba(90,75,55,.25); }
   .bc-case .shelves { position: absolute; }
-  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(#a06e48, #7d5032); box-shadow: 0 3px 4px -1px rgba(0,0,0,.45); z-index: 1; }
+  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(#ffffff, #e9e6e0); box-shadow: 0 3px 5px -2px rgba(80,65,45,.35); z-index: 1; }
   .bc-shadow { position: absolute; height: 14px; background: radial-gradient(ellipse at center, rgba(70,45,25,.28), transparent 70%); }
   .room2.bc .srow { position: absolute; left: 0; right: 0; }
   #recapView { padding: 4px 4px 120px; }
@@ -543,7 +543,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01b";
+const APP_VERSION = "2026-12-01c";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -955,7 +955,7 @@ function renderShelf() {
   const W = Math.min(900, Math.max(320, ($("shelf").clientWidth || innerWidth)));
   const caseW = Math.round(Math.min(W * 0.92, 620)), caseX = Math.round((W - caseW) / 2);
   const side = Math.max(8, Math.round(caseW * 0.035)), plank = Math.max(7, Math.round(caseW * 0.022));
-  const innerW = caseW - side * 2, padL = Math.round(innerW * 0.02), usable = innerW - padL * 2;
+  const innerW = caseW - side * 2, padL = 0, usable = innerW; // 책을 옆판에 딱 붙일 수 있게 여백 없음
   const MM = Math.min(0.75, usable / 600);          // 보통 두께 책 25~30권이 한 칸
   const rowH = Math.round(240 * MM) + 8;
   shelfGeom = { usable };
