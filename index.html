@@ -292,13 +292,17 @@
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
   .bc-top .pic svg { width: 100%; height: 100%; display: block; }
-  .bc-case { background: linear-gradient(90deg, #e9e5de, #f7f5f1 6%, #f5f3ef 94%, #e4e0d8); border-radius: 3px;
-    box-shadow: 0 14px 22px -12px rgba(80,70,55,.35), 0 0 0 1px rgba(0,0,0,.04); }
-  .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); background: linear-gradient(#ffffff, #ebe8e2); border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .bc-back { position: absolute; background: linear-gradient(180deg, #f1eee8 0%, #ebe7e0 60%, #e6e2da 100%);
-    box-shadow: inset 8px 0 12px -8px rgba(90,75,55,.28), inset -8px 0 12px -8px rgba(90,75,55,.28), inset 0 8px 10px -8px rgba(90,75,55,.25); }
+  .bc-case { background: linear-gradient(90deg, #b47b4b, #c78f5c 6%, #c48b58 94%, #ad7546); border-radius: 2px;
+    box-shadow: 0 18px 24px -14px rgba(110,70,30,.45), 6px 0 18px -6px rgba(110,70,30,.25); }
+  .bc-case::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: var(--cap); border-radius: 2px; background: linear-gradient(180deg, #d39b67, #bd8452); z-index: 3; }
+  .bc-back { position: absolute;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 11px, rgba(90,50,20,.06) 11px 13px, transparent 13px 23px),
+      linear-gradient(180deg, #b07a4c, #a8724a 60%, #9e6a42);
+    box-shadow: inset 0 0 22px rgba(80,45,15,.35); }
   .bc-case .shelves { position: absolute; }
-  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(#ffffff, #e9e6e0); box-shadow: 0 3px 5px -2px rgba(80,65,45,.35); z-index: 1; }
+  .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #e2b383 0, #d29e6a 40%, #b98352 100%); box-shadow: 0 2px 3px rgba(110,70,30,.3); z-index: 1; }
+  .bc-led { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255,226,170,.75) 0, rgba(255,222,160,.3) 25%, rgba(255,220,160,.06) 75%, transparent); }
+  .room2.bc.lamp-off .bc-led { display: none; }
   .bc-shadow { position: absolute; height: 14px; background: radial-gradient(ellipse at center, rgba(70,45,25,.28), transparent 70%); }
   .room2.bc .srow { position: absolute; left: 0; right: 0; }
   #recapView { padding: 4px 4px 120px; }
@@ -543,7 +547,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01c";
+const APP_VERSION = "2026-12-01d";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -999,10 +1003,12 @@ function renderShelf() {
   const caseH = y + Math.round(plank * 1.6);
   const top = topH + 4, H = top + caseH + 18;
 
-  let rowsHtml = "";
+  let rowsHtml = `<div class="bc-led" style="top:${capH}px;height:${Math.round(rowH * 0.55)}px"></div>`;
   shelves.forEach((row, i) => {
     rowsHtml += `<div class="srow free" data-zone="${shelfTab}" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${row.map((it) => `<div class="spot" style="left:${padL + it.l}px">${itemHtml(it, MM)}</div>`).join("")}</div>
       <div class="bc-plank" style="top:${rowsY[i]}px;height:${plank}px"></div>`;
+    // 선반 아래 조명 (다음 칸 위쪽을 비춤)
+    if (i < shelves.length - 1) rowsHtml += `<div class="bc-led" style="top:${rowsY[i] + plank}px;height:${Math.round(rowH * 0.55)}px"></div>`;
   });
 
   const editing = editMode && !f;
