@@ -643,7 +643,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01x";
+const APP_VERSION = "2026-12-01y";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1032,9 +1032,34 @@ const TABS = [["done", "다 읽은"], ["desk", "읽는 중"], ["wish", "읽고 �
 let shelfTab = store.get("shelfTab", "done");
 let shelfCounts = store.get("shelfCounts", {});
 // 책장 위 소품 (고른 순서대로 왼쪽→오른쪽)
-const TOP_PROPS = [["stand", "독서대"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+const TOP_PROPS = [["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
 let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
 if (!store.get("standAdded", false)) { if (!topProps.includes("stand")) topProps.splice(Math.min(2, topProps.length), 0, "stand"); store.set("topProps", topProps); store.set("standAdded", true); }
+// 갈색 토이푸들 아크릴 스탠드 (직접 그린 그림)
+PIC.poodle = (() => {
+  const B = "#b06a3b", O = "#4a2c1a";
+  const puff = (cx, cy, r, n, c, k = 0.6) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>` + Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="${(r * k).toFixed(1)}" fill="${c}"/>`; }).join("");
+  // 부위마다 진한 테두리를 깔고 그 위에 털색: 부위 사이 경계선이 보여요
+  const part = (cx, cy, r, n) => puff(cx, cy, r + 1.4, n, O) + puff(cx, cy, r, n, B);
+  const leg = (x) => `<rect x="${x - 5.6}" y="66" width="11.2" height="22" rx="5.6" fill="${O}"/><rect x="${x - 4.2}" y="67.4" width="8.4" height="19.2" rx="4.2" fill="${B}"/>` + puff(x, 86, 4.6, 6, O) + puff(x, 86, 3.4, 6, B);
+  return `<svg viewBox="0 0 74 100">
+    <path d="M8 34C6 14 18 4 37 4s31 10 29 30l2 38c1 13-3 19-12 19H18C9 91 5 85 6 72z" fill="#fff" fill-opacity=".6" stroke="#e3eaee" stroke-width="1.5"/>
+    ${part(56, 76, 6, 7)}
+    ${part(37, 70, 13, 9)}
+    ${leg(30)}${leg(44)}
+    ${part(37, 40, 14, 10)}
+    ${part(37, 24, 8, 7)}
+    ${part(19, 46, 7, 7)}${part(19, 56, 6, 6)}
+    ${part(55, 46, 7, 7)}${part(55, 56, 6, 6)}
+    <circle cx="31" cy="40" r="2.2" fill="#2a1a10"/><circle cx="43" cy="40" r="2.2" fill="#2a1a10"/>
+    <circle cx="31.7" cy="39.3" r=".7" fill="#fff"/><circle cx="43.7" cy="39.3" r=".7" fill="#fff"/>
+    <ellipse cx="37" cy="46" rx="2.5" ry="1.9" fill="#2a1a10"/>
+    <path d="M34.5 49.5q2.5 1.8 5 0" stroke="#2a1a10" stroke-width="1" fill="none" stroke-linecap="round"/>
+    <circle cx="27" cy="46" r="2.2" fill="#e8998a" opacity=".55"/><circle cx="47" cy="46" r="2.2" fill="#e8998a" opacity=".55"/>
+    <path d="M31 56l6 2.4 6-2.4-1.5 3.6h-9z" fill="#d9584a"/><circle cx="37" cy="58.6" r="1.6" fill="#f2c94c"/>
+    <rect x="14" y="91" width="46" height="6" rx="2" fill="#eaf1f4" stroke="#d3dee3"/>
+  </svg>`;
+})();
 // 독서대: 펼친 책 (읽는 중인 책 색으로)
 PIC.stand = (c = "#b9734f") => `<svg viewBox="0 0 120 86">
   <defs><linearGradient id="oakB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79461"/><stop offset="1" stop-color="#ad7746"/></linearGradient>
@@ -1173,6 +1198,7 @@ function renderShelf() {
   const topH = Math.round(rowH * 1.0);
   const PROP_SVG = (k) => ({
     stand: [PIC.stand(books.find((x) => x.status === "읽는 중") ? colorOf(books.filter((x) => x.status === "읽는 중").sort((a, b) => String(b.start || "").localeCompare(String(a.start || "")))[0].title) : "#b9734f"), 0.95, 0.76],
+    poodle: [PIC.poodle, 0.6, 0.85],
     calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.trail, 0.62, 0.385], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
     house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
   })[k];
