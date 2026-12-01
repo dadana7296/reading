@@ -643,7 +643,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01y";
+const APP_VERSION = "2026-12-01z";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1037,27 +1037,35 @@ let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
 if (!store.get("standAdded", false)) { if (!topProps.includes("stand")) topProps.splice(Math.min(2, topProps.length), 0, "stand"); store.set("topProps", topProps); store.set("standAdded", true); }
 // 갈색 토이푸들 아크릴 스탠드 (직접 그린 그림)
 PIC.poodle = (() => {
-  const B = "#b06a3b", O = "#4a2c1a";
-  const puff = (cx, cy, r, n, c, k = 0.6) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>` + Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="${(r * k).toFixed(1)}" fill="${c}"/>`; }).join("");
-  // 부위마다 진한 테두리를 깔고 그 위에 털색: 부위 사이 경계선이 보여요
-  const part = (cx, cy, r, n) => puff(cx, cy, r + 1.4, n, O) + puff(cx, cy, r, n, B);
-  const leg = (x) => `<rect x="${x - 5.6}" y="66" width="11.2" height="22" rx="5.6" fill="${O}"/><rect x="${x - 4.2}" y="67.4" width="8.4" height="19.2" rx="4.2" fill="${B}"/>` + puff(x, 86, 4.6, 6, O) + puff(x, 86, 3.4, 6, B);
-  return `<svg viewBox="0 0 74 100">
-    <path d="M8 34C6 14 18 4 37 4s31 10 29 30l2 38c1 13-3 19-12 19H18C9 91 5 85 6 72z" fill="#fff" fill-opacity=".6" stroke="#e3eaee" stroke-width="1.5"/>
-    ${part(56, 76, 6, 7)}
-    ${part(37, 70, 13, 9)}
-    ${leg(30)}${leg(44)}
-    ${part(37, 40, 14, 10)}
-    ${part(37, 24, 8, 7)}
-    ${part(19, 46, 7, 7)}${part(19, 56, 6, 6)}
-    ${part(55, 46, 7, 7)}${part(55, 56, 6, 6)}
-    <circle cx="31" cy="40" r="2.2" fill="#2a1a10"/><circle cx="43" cy="40" r="2.2" fill="#2a1a10"/>
-    <circle cx="31.7" cy="39.3" r=".7" fill="#fff"/><circle cx="43.7" cy="39.3" r=".7" fill="#fff"/>
-    <ellipse cx="37" cy="46" rx="2.5" ry="1.9" fill="#2a1a10"/>
-    <path d="M34.5 49.5q2.5 1.8 5 0" stroke="#2a1a10" stroke-width="1" fill="none" stroke-linecap="round"/>
-    <circle cx="27" cy="46" r="2.2" fill="#e8998a" opacity=".55"/><circle cx="47" cy="46" r="2.2" fill="#e8998a" opacity=".55"/>
-    <path d="M31 56l6 2.4 6-2.4-1.5 3.6h-9z" fill="#d9584a"/><circle cx="37" cy="58.6" r="1.6" fill="#f2c94c"/>
-    <rect x="14" y="91" width="46" height="6" rx="2" fill="#eaf1f4" stroke="#d3dee3"/>
+  const B = "#b5703f", L = "#c98451", O = "#3d2416";
+  // 동글동글 곱슬 테두리 (타원 둘레를 작은 물결로)
+  const scallop = (cx, cy, rx, ry, n, bump = 0.22) => {
+    const P = (t, k = 1) => [cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k];
+    let d = "";
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * Math.PI * 2 - Math.PI / 2, [x, y] = P(t);
+      if (i === 0) { d += `M${x.toFixed(1)} ${y.toFixed(1)}`; continue; }
+      const tm = ((i - 0.5) / n) * Math.PI * 2 - Math.PI / 2, [qx, qy] = P(tm, 1 + bump);
+      d += ` Q${qx.toFixed(1)} ${qy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return d + "Z";
+  };
+  const fur = (d, c = B) => `<path d="${d}" fill="${c}" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 80 100">
+    <path d="M10 36C8 14 22 3 40 3s32 11 30 33l2 36c1 14-4 20-14 20H22c-10 0-15-6-14-20z" fill="#fff" fill-opacity=".65" stroke="#dfe7ec" stroke-width="1.4"/>
+    ${fur(scallop(61, 76, 6, 5.5, 6, 0.3))}
+    ${fur(scallop(40, 73, 15, 15, 9))}
+    <path d="M40 76v10" stroke="${O}" stroke-width="2" stroke-linecap="round"/>
+    ${fur(scallop(37, 87, 4.6, 3.4, 5, 0.3))}${fur(scallop(43, 87, 4.6, 3.4, 5, 0.3))}
+    ${fur(scallop(40, 41, 16, 14.5, 11))}
+    ${fur(scallop(40, 25, 8.5, 6.5, 7, 0.3), L)}
+    ${fur(scallop(22, 50, 6.5, 11.5, 8, 0.28))}${fur(scallop(58, 50, 6.5, 11.5, 8, 0.28))}
+    <ellipse cx="34" cy="42" rx="2.1" ry="2.6" fill="${O}"/><ellipse cx="46" cy="42" rx="2.1" ry="2.6" fill="${O}"/>
+    <circle cx="34.7" cy="41" r=".8" fill="#fff"/><circle cx="46.7" cy="41" r=".8" fill="#fff"/>
+    <ellipse cx="40" cy="47.5" rx="2.4" ry="1.7" fill="${O}"/>
+    <path d="M37 50.5q1.5 1.6 3 0q1.5 1.6 3 0" stroke="${O}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <ellipse cx="30" cy="48" rx="2.4" ry="1.6" fill="#ec9c8c" opacity=".6"/><ellipse cx="50" cy="48" rx="2.4" ry="1.6" fill="#ec9c8c" opacity=".6"/>
+    <rect x="16" y="92" width="48" height="5.5" rx="2" fill="#eaf1f4" stroke="#d3dee3"/>
   </svg>`;
 })();
 // 독서대: 펼친 책 (읽는 중인 책 색으로)
