@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 9; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 10; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 
 const CORS = {
@@ -32,6 +32,7 @@ export default {
       if (req.method === "GET" && parts[0] === "search") return json(await search(url, env));
       if (parts[0] === "books") {
         if (req.method === "GET" && parts.length === 1) return json(await listBooks(env));
+        if (req.method === "GET" && parts.length === 2 && parts[1] === "options") return json(await listOptions(env));
         if (req.method === "POST" && parts.length === 1) return json(await createBook(await req.json(), env));
         if (req.method === "PATCH" && parts.length === 2) return json(await updateBook(parts[1], await req.json(), env));
         if (req.method === "POST" && parts.length === 2 && parts[1] === "order") return json(await saveOrder(await req.json(), env));
@@ -154,6 +155,10 @@ function toBook(page) {
     author: txt(p["저자"]),
     translator: txt(p["옮긴이"]),
     publisher: p["출판사"]?.select?.name || "",
+    category: p["카테고리"]?.select?.name || "",
+    form: p["형태"]?.select?.name || "",
+    own: p["소장 방식"]?.select?.name || "",
+    platform: p["플랫폼"]?.select?.name || "",
     status: p["상태"]?.status?.name || "",
     start: p["시작일"]?.date?.start || "",
     end: p["종료일"]?.date?.start || "",
@@ -219,6 +224,20 @@ async function updateBook(id, b, env) {
       if (!cur.start) props["시작일"] = { date: { start: today() } };
     }
   }
+  // 책 정보 직접 수정 (빈 값이면 지워요)
+  const sel = (v) => ({ select: v ? { name: String(v).replace(/,/g, " ").slice(0, 100) } : null });
+  const date = (v) => ({ date: v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? { start: v } : null });
+  if (b.title !== undefined) { if (!String(b.title).trim()) throw new Error("제목은 비울 수 없어요"); props["이름"] = { title: [{ text: { content: String(b.title).slice(0, 1900) } }] }; }
+  if (b.author !== undefined) props["저자"] = rt(b.author);
+  if (b.translator !== undefined) props["옮긴이"] = rt(b.translator);
+  if (b.publisher !== undefined) props["출판사"] = sel(b.publisher);
+  if (b.category !== undefined) props["카테고리"] = sel(b.category);
+  if (b.form !== undefined) props["형태"] = sel(b.form);
+  if (b.own !== undefined) props["소장 방식"] = sel(b.own);
+  if (b.platform !== undefined) props["플랫폼"] = sel(b.platform);
+  if (b.start !== undefined) props["시작일"] = date(b.start);
+  if (b.end !== undefined) props["종료일"] = date(b.end);
+  if (b.pages === null || b.pages === "") props["전체페이지"] = { number: null };
   if (b.rating !== undefined) {
     // 반 개 단위 (예: 3.5 → ★★★½)
     const n = Math.round(Math.max(0, Math.min(5, Number(b.rating) || 0)) * 2) / 2;
@@ -362,4 +381,12 @@ async function listNotes(id, env) {
     notes[k] = sec ? blocks.slice(sec.h + 1, sec.end).map(blockText).filter((t) => t.trim()) : [];
   }
   return { notes };
+}
+
+
+// 선택 칸(카테고리·출판사·형태·소장 방식·플랫폼)의 노션 선택지
+async function listOptions(env) {
+  const db = await notion(env, "databases/" + NOTION_DB_ID);
+  const opt = (name) => (db.properties[name]?.select?.options || []).map((o) => o.name);
+  return { options: { category: opt("카테고리"), publisher: opt("출판사"), form: opt("형태"), own: opt("소장 방식"), platform: opt("플랫폼") } };
 }

@@ -369,6 +369,12 @@
   .recap-list li:first-child { border-top: 0; }
   .recap-list button { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; }
   .recap-list span { color: var(--sub); flex: none; }
+  .if-group { background: #fbf8f2; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .if-group h3 { margin: 2px 0 6px; font-size: 14px; }
+  .if-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .if-group h3 + .if-row { border-top: 0; }
+  .if-row span { flex: none; width: 92px; font-size: 13px; color: var(--sub); }
+  .if-row input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
   .note-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; grid-column: 1 / -1; }
   .note-btns .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; font-size: 13px; }
   .note-btns .btn span { font-size: 18px; }
@@ -574,7 +580,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01i";
+const APP_VERSION = "2026-12-01j";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1376,6 +1382,7 @@ function openDetail(id) {
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
+      <button class="btn wide" id="editInfo">책 정보 수정 (저자·카테고리·날짜 등)</button>
       <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
       <button class="btn" id="upCover">표지 올리기</button>
       <button class="btn" id="upSpine">책등 올리기</button>
@@ -1387,6 +1394,7 @@ function openDetail(id) {
   bindStars(b);
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
+  $("editInfo").onclick = () => openInfoForm(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
   $("upCover").onclick = () => pickImage(b, "cover");
   $("upSpine").onclick = () => pickImage(b, "spine");
@@ -1523,6 +1531,52 @@ function bindStars(b) {
   box.addEventListener("pointerup", (e) => { if (!dragging) return; dragging = false; let v = valAt(e.clientX); if (v === startV && v === cur) v = 0; save(v); });
   box.addEventListener("pointercancel", () => { dragging = false; show(cur); });
   sel.onchange = () => save(+sel.value);
+}
+
+// ───────── 책 정보 수정 (노션 속성 전부) ─────────
+let optionsCache = null;
+const INFO_FIELDS = [
+  ["title", "제목", "text"], ["author", "저자", "text"], ["translator", "옮긴이", "text"],
+  ["category", "카테고리", "select"], ["publisher", "출판사", "select"], ["form", "형태", "select"],
+  ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"],
+  ["start", "시작일", "date"], ["end", "종료일", "date"], ["isbn", "ISBN", "text"], ["size", "판형 (가로*세로 mm)", "text"],
+];
+async function openInfoForm(b) {
+  const row = ([k, label, type]) => {
+    const v = b[k] ?? "";
+    if (type === "select") return `<label class="if-row"><span>${label}</span><input data-k="${k}" list="opt-${k}" value="${esc(v)}" placeholder="선택하거나 입력"><datalist id="opt-${k}"></datalist></label>`;
+    return `<label class="if-row"><span>${label}</span><input data-k="${k}" type="${type === "number" ? "number" : type === "date" ? "date" : "text"}" ${type === "number" ? 'inputmode="numeric"' : ""} value="${esc(v)}"></label>`;
+  };
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책 정보 수정</h2>
+    <p class="hint" style="margin-top:0">고친 칸만 노션에 저장돼요. 칸을 비우면 노션에서도 지워져요.</p>
+    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 9).map(row).join("")}</div>
+    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(9, 11).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
+    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(11).map(row).join("")}</div>
+    <div class="d-acts"><button class="btn" id="ifBack">취소</button><button class="btn primary" id="ifSave">노션에 저장</button></div>`);
+  $("ifBack").onclick = () => openDetail(b.id);
+  const fill = (opts) => { for (const [k, list] of Object.entries(opts || {})) { const dl = $("opt-" + k); if (dl) dl.innerHTML = list.map((o) => `<option value="${esc(o)}">`).join(""); } };
+  if (optionsCache) fill(optionsCache);
+  else if (!isDemo() && serverVersion >= 10) api("/books/options").then(({ options }) => { optionsCache = options; fill(options); }).catch(() => {});
+  $("ifSave").onclick = async () => {
+    const patch = {};
+    document.querySelectorAll(".if-row input").forEach((el) => {
+      const k = el.dataset.k; let v = el.value.trim();
+      const old = b[k] ?? "";
+      if (k === "pages") { const n = v ? Math.round(+v) : null; if ((n || null) !== (old || null)) patch.pages = n; return; }
+      if (k === "size" && v) { const sz = parseSize(v); if (!sz) { patch.__bad = "판형은 148*210처럼 넣어 주세요"; return; } v = `${sz.w}*${sz.h}`; }
+      if (v !== String(old)) patch[k] = v;
+    });
+    if (patch.__bad) { toast(patch.__bad, true); return; }
+    if (patch.title === "") { toast("제목은 비울 수 없어요", true); return; }
+    if (!Object.keys(patch).length) { openDetail(b.id); return; }
+    if (isDemo()) { replaceBook({ ...b, ...patch }); openDetail(b.id); toast("미리보기라 노션에는 저장되지 않아요"); return; }
+    if (serverVersion < 10) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    $("ifSave").disabled = true;
+    try {
+      const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+      replaceBook(book); optionsCache = null; toast("노션에 저장했어요"); openDetail(book.id);
+    } catch (e) { $("ifSave").disabled = false; toast("저장 실패: " + e.message, true); }
+  };
 }
 
 // ───────── 판형 직접 입력 ─────────
