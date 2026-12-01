@@ -697,7 +697,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02m";
+const APP_VERSION = "2026-12-02n";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1172,7 +1172,7 @@ PIC.curtainWide = (style, w, h) => {
   let rings = ""; for (let x = 8; x < w - 4; x += 14) rings += `<circle cx="${x}" cy="${rod - 1}" r="2.3" fill="none" stroke="#9b7a55" stroke-width="1.2"/>`;
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
     <defs><pattern id="cwStripe" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f7f1e7"/><rect width="5" height="12" fill="#c9a98a" opacity=".7"/></pattern></defs>
-    ${pleatPanel(0, w, rod, h - 2, fill, 10)}
+    <rect x="0" y="${rod}" width="${w}" height="${h - rod - 1}" fill="${fill}"/><rect x="0" y="${h - 4}" width="${w}" height="3" fill="rgba(90,60,30,.12)"/>
     ${rings}<rect x="0" y="${rod - 3}" width="${w}" height="3.2" rx="1.6" fill="#8f6a44"/>
   </svg>`;
 };
