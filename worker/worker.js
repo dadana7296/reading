@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 14; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 15; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 const GENRES = ["픽션", "논픽션", "시"];
 
@@ -186,6 +186,7 @@ function toBook(page) {
     end: p["종료일"]?.date?.start || "",
     rating: ((n) => (n.match(/★/g) || []).length + (n.includes("½") ? 0.5 : 0))(p["평점"]?.select?.name || ""),
     pages: p["전체페이지"]?.number || null,
+    volumes: p["권수"]?.number || null,
     isbn: txt(p["ISBN"]),
     size: txt(p["판형"]),
     cover: cover ? cover.url : "",
@@ -227,6 +228,8 @@ async function createBook(b, env) {
   };
   if (b.publisher) props["출판사"] = { select: { name: b.publisher.replace(/,/g, " ").slice(0, 100) } };
   if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
+  if (b.volumes) props["권수"] = { number: Math.max(1, Math.round(Number(b.volumes))) };
+  for (const [k, name] of [["form", "형태"], ["own", "소장 방식"], ["platform", "플랫폼"]]) if (b[k]) props[name] = { select: { name: String(b[k]).replace(/,/g, " ").slice(0, 100) } };
   if (GENRES.includes(b.genre)) props["장르"] = { select: { name: b.genre } };
   if (b.subgenre) props["세부 장르"] = { select: { name: String(b.subgenre).replace(/,/g, " ").slice(0, 100) } };
   if (status === "읽는 중") props["시작일"] = { date: { start: today() } };
@@ -267,6 +270,7 @@ async function updateBook(id, b, env) {
   if (b.start !== undefined) props["시작일"] = date(b.start);
   if (b.end !== undefined) props["종료일"] = date(b.end);
   if (b.pages === null || b.pages === "") props["전체페이지"] = { number: null };
+  if (b.volumes !== undefined) props["권수"] = { number: b.volumes ? Math.max(1, Math.round(Number(b.volumes))) : null };
   if (b.rating !== undefined) {
     // 반 개 단위 (예: 3.5 → ★★★½)
     const n = Math.round(Math.max(0, Math.min(5, Number(b.rating) || 0)) * 2) / 2;

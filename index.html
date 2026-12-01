@@ -560,6 +560,11 @@
   .prop-chip.on span { color: #a5773f; }
   .props-all { display: flex; gap: 8px; margin-top: 14px; }
 
+  /* 웹소설 표지 없을 때 */
+  .ph.web { background-image: linear-gradient(165deg, rgba(255,255,255,.18), rgba(0,0,0,.28)) !important; justify-content: center; text-align: center; }
+  .ph-web { position: absolute; left: 6px; right: 6px; bottom: 7px; font-family: var(--sans); font-size: 9px; font-weight: 600; opacity: .85; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cover .ph-web { font-size: 11px; bottom: 10px; }
+  .spine .vt small { font-family: var(--sans); font-weight: 600; opacity: .8; }
   /* 통계: 장르 */
   #statsView { padding: 4px 16px 120px; max-width: 680px; margin: 0 auto; }
   .gs-card { background: #fbf8f2; border: 1px solid #eadfcd; border-radius: 16px; padding: 16px 16px 10px; margin: 6px 0 14px; }
@@ -721,6 +726,7 @@
       </div>
       <p class="hint">국립중앙도서관에서 찾아서 제목·저자·출판사·쪽수·판형을 자동으로 채워요.
         표지와 책등은 책장에서 책을 눌러 알라딘에서 받아 올려주세요.</p>
+      <label class="check"><input type="checkbox" id="asWeb"> 웹소설 단행본으로 추가 (형태: 웹소설)</label>
       <div id="results"></div>
     </div>
   </div>
@@ -740,7 +746,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-03a";
+const APP_VERSION = "2026-12-03b";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -820,13 +826,14 @@ function toast(msg, isErr) {
 }
 
 // ───────── 책장 그리기 ─────────
+function webTag(b) { return isWeb(b) ? `<span class="ph-web">웹소설${volsOf(b) > 1 ? ` · 전 ${volsOf(b)}권` : ""}${b.platform ? ` · ${esc(b.platform)}` : ""}</span>` : ""; }
 function coverHtml(b, cls = "") {
-  const s = parseSize(b.size);
+  const s = parseSize(sizeOf(b));
   const ratio = s ? s.h / s.w : 1.45;
   const c = colorOf(b.title);
   const inner = b.cover
     ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">`
-    : `<div class="ph" style="background:${c};color:${inkOn(c)}">${esc(b.title)}<small>${esc(b.author)}</small></div>`;
+    : `<div class="ph ${isWeb(b) ? "web" : ""}" style="background:${c};color:${inkOn(c)}">${esc(b.title)}<small>${esc(b.author)}</small>${webTag(b)}</div>`;
   return `<button class="cover ${cls}" data-id="${esc(b.id)}" style="aspect-ratio:1/${ratio.toFixed(3)}">${inner}</button>`;
 }
 
@@ -855,11 +862,17 @@ function displayOf(b) { return b.display || localDisplay[b.id] || (b.status === 
 let localDisplay = store.get("localDisplay", {});
 let shelfFilter = "전체";
 
+// 웹소설 단행본: 판형이 없으면 46판(128×188)으로, 여러 권이면 권수만큼 두껍게
+const isWeb = (b) => b.form === "웹소설";
+const volsOf = (b) => Math.max(1, Math.round(b.volumes || 1));
+const sizeOf = (b) => b.size || (isWeb(b) ? "128*188" : "");
+const totalThickMM = (b) => (b.pages || 280 * volsOf(b)) * 0.06 + 4 * volsOf(b); // 전체페이지가 없으면 1권 280쪽으로 어림
 function bookDims(b, MM) {
-  const s = parseSize(b.size);
+  const s = parseSize(sizeOf(b));
   const h = (s ? s.h : 210) * MM;              // 판형 없으면 평균 210mm
   const w = (s ? s.w : 145) * MM;              // 판형 없으면 평균 145mm
-  const t = Math.max(8, ((b.pages || 280) * 0.06 + 4) * MM); // 쪽수로 두께 어림
+  const n = volsOf(b), per = totalThickMM(b) / n;
+  const t = Math.max(8, per * Math.min(n, 3) * MM); // 쪽수로 두께 어림 (여러 권은 책장에서 3권 두께까지만)
   return { h: Math.round(Math.min(h, 235 * MM)), w: Math.round(w), t: Math.round(t) };
 }
 
@@ -917,14 +930,14 @@ function itemHtml(it, MM) {
 
 function spineEl(b, w, h) {
   const c = colorOf(b.title);
-  const inner = b.spine ? `<img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span class="vt">${esc(b.title)}</span>`;
+  const inner = b.spine ? `<img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)">` : `<span class="vt">${esc(b.title)}${volsOf(b) > 1 ? `<small> · ${volsOf(b)}권</small>` : ""}</span>`;
   return `<button class="spine ${b.status === "중단" ? "stopped" : ""}" data-id="${esc(b.id)}" aria-label="${esc(b.title)}"
     style="width:${w}px;height:${h}px;background:${c};color:${inkOn(c)}">${inner}</button>`;
 }
 function faceEl(b, w, h) {
   const c = colorOf(b.title);
   const inner = b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" onerror="imgFailed(this)">`
-    : `<div class="ph" style="background:${c};color:${inkOn(c)}">${esc(b.title)}</div>`;
+    : `<div class="ph ${isWeb(b) ? "web" : ""}" style="background:${c};color:${inkOn(c)}">${esc(b.title)}${webTag(b)}</div>`;
   return `<button class="face" data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="width:${w}px;height:${h}px">${inner}</button>`;
 }
 function lyingEl(b, MM) {
@@ -2174,6 +2187,7 @@ function openDetail(id) {
         <h2>${esc(b.title)}</h2>
         <p>${esc(b.author)}${b.translator ? " · " + esc(b.translator) + " 옮김" : ""}</p>
         <p>${esc(b.publisher)}</p>
+        ${isWeb(b) ? `<p>웹소설${volsOf(b) > 1 ? ` · 전 ${volsOf(b)}권` : ""}${b.platform ? " · " + esc(b.platform) : ""}</p>` : ""}
         <p>${b.pages ? b.pages + "쪽" : "쪽수 없음"}${s ? ` · ${s.w}×${s.h}mm` : ""}</p>
         ${b.start || b.end ? `<p>${b.start && b.end ? esc(b.start) + " ~ " + esc(b.end) : b.end ? esc(b.end) + " 다 읽음" : esc(b.start) + " 부터 읽는 중"}</p>` : ""}
       </div>
@@ -2192,6 +2206,7 @@ function openDetail(id) {
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
       <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
+      <button class="btn wide" id="setVols">${volsOf(b) > 1 ? `전 ${volsOf(b)}권 · 권수 바꾸기` : "여러 권짜리예요 (권수 넣기)"}</button>
       <button class="btn wide" id="editInfo">책 정보 수정 (저자·카테고리·날짜 등)</button>
       <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
       <div class="note-prev" id="notePrev"></div>
@@ -2210,6 +2225,7 @@ function openDetail(id) {
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
   $("editInfo").onclick = () => openInfoForm(b);
+  $("setVols").onclick = () => openVolForm(b);
   $("delBook").onclick = () => confirmDeleteBook(b);
   document.querySelectorAll("[data-note]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.note)));
   loadNotePreview(b);
@@ -2420,7 +2436,7 @@ const INFO_FIELDS = [
   ["title", "제목", "text"], ["author", "저자", "text"], ["translator", "옮긴이", "text"],
   ["genre", "장르", "select"], ["subgenre", "세부 장르", "select"],
   ["category", "카테고리", "select"], ["publisher", "출판사", "select"], ["form", "형태", "select"],
-  ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"],
+  ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"], ["volumes", "권수 (여러 권짜리)", "number"],
   ["start", "시작일", "date"], ["end", "종료일", "date"], ["isbn", "ISBN", "text"], ["size", "판형 (가로*세로 mm)", "text"],
 ];
 async function openInfoForm(b) {
@@ -2431,9 +2447,9 @@ async function openInfoForm(b) {
   };
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책 정보 수정</h2>
     <p class="hint" style="margin-top:0">고친 칸만 노션에 저장돼요. 칸을 비우면 노션에서도 지워져요.</p>
-    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 11).map(row).join("")}</div>
-    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(11, 13).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
-    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(13).map(row).join("")}</div>
+    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 12).map(row).join("")}</div>
+    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(12, 14).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
+    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(14).map(row).join("")}</div>
     <div class="d-acts"><button class="btn" id="ifBack">취소</button><button class="btn primary" id="ifSave">노션에 저장</button></div>`);
   $("ifBack").onclick = () => openDetail(b.id);
   const fill = (opts) => { for (const [k, list] of Object.entries(opts || {})) { const dl = $("opt-" + k); if (dl) dl.innerHTML = list.map((o) => `<option value="${esc(o)}">`).join(""); } };
@@ -2444,13 +2460,14 @@ async function openInfoForm(b) {
     document.querySelectorAll(".if-row input").forEach((el) => {
       const k = el.dataset.k; let v = el.value.trim();
       const old = b[k] ?? "";
-      if (k === "pages") { const n = v ? Math.round(+v) : null; if ((n || null) !== (old || null)) patch.pages = n; return; }
+      if (k === "pages" || k === "volumes") { const n = v ? Math.round(+v) : null; if ((n || null) !== (old || null)) patch[k] = n; return; }
       if (k === "size" && v) { const sz = parseSize(v); if (!sz) { patch.__bad = "판형은 148*210처럼 넣어 주세요"; return; } v = `${sz.w}*${sz.h}`; }
       if (v !== String(old)) patch[k] = v;
     });
     if (patch.__bad) { toast(patch.__bad, true); return; }
     if (patch.title === "") { toast("제목은 비울 수 없어요", true); return; }
     if (patch.genre && !GENRES.includes(patch.genre)) { toast("장르는 픽션·논픽션·시 중에서 골라 주세요", true); return; }
+    if (patch.volumes !== undefined && !isDemo() && serverVersion < 15) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if ((patch.genre !== undefined || patch.subgenre !== undefined) && !isDemo() && serverVersion < 14) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if (!Object.keys(patch).length) { openDetail(b.id); return; }
     if (isDemo()) { replaceBook({ ...b, ...patch }); openDetail(b.id); toast("미리보기라 노션에는 저장되지 않아요"); return; }
@@ -2460,6 +2477,32 @@ async function openInfoForm(b) {
       const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
       replaceBook(book); optionsCache = null; toast("노션에 저장했어요"); openDetail(book.id);
     } catch (e) { $("ifSave").disabled = false; toast("저장 실패: " + e.message, true); }
+  };
+}
+
+// ───────── 여러 권짜리: 한 페이지에 권수로 ─────────
+function openVolForm(b) {
+  const n = volsOf(b);
+  // 끝에 붙은 권 번호(1, 1권, (2), 제3권, 2부)만 빼요. 2026처럼 큰 숫자는 연도일 수 있어서 그대로
+  const vm = b.title.match(/(?<=\D)\s*[\(\[]?\s*(제\s*)?(\d{1,2})\s*(권|부)?\s*[\)\]]?\s*$/);
+  const cleanT = vm && vm.index > 0 ? b.title.slice(0, vm.index).replace(/[\s.:·,-]+$/, "").trim() : "";
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">여러 권짜리 책</h2>
+    <p class="hint" style="margin-top:0">한 작품을 한 페이지에 기록하고 권수만 적어요. 책장에서는 책 한 묶음으로, 높이는 권수만큼 쌓여요.</p>
+    <label class="lbl">전 몇 권?</label>
+    <div class="row"><button class="btn" id="vMinus">−</button><input class="field" id="vNum" inputmode="numeric" value="${n}" style="flex:1;text-align:center"><button class="btn" id="vPlus">+</button></div>
+    ${b.pages ? `<label class="check"><input type="checkbox" id="vPer" ${n === 1 ? "checked" : ""}> 지금 쪽수(${b.pages}쪽)는 1권 기준이에요 → 권수만큼 곱해서 전체 쪽수로 저장</label>` : ""}
+    ${cleanT && cleanT !== b.title ? `<label class="check"><input type="checkbox" id="vTitle" checked> 제목에서 권 번호 빼기: 「${esc(cleanT)}」</label>` : ""}
+    <div class="d-acts"><button class="btn" id="vBack">취소</button><button class="btn primary" id="vSave">저장</button></div>`);
+  const num = () => Math.max(1, parseInt($("vNum").value, 10) || 1);
+  $("vMinus").onclick = () => ($("vNum").value = Math.max(1, num() - 1));
+  $("vPlus").onclick = () => ($("vNum").value = num() + 1);
+  $("vBack").onclick = () => openDetail(b.id);
+  $("vSave").onclick = () => {
+    const v = num(), patch = { volumes: v > 1 ? v : null };
+    if ($("vPer") && $("vPer").checked) patch.pages = Math.round(b.pages * v);
+    if ($("vTitle") && $("vTitle").checked) patch.title = cleanT;
+    if (!isDemo() && serverVersion < 15) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    changeBook(b, patch);
   };
 }
 
@@ -2684,6 +2727,12 @@ const cleanPub = (s) => String(s || "").replace(/^\s*(\((도서출판|주|사|�
 async function addBook(r, status, el) {
   const payload = { title: r.title, author: cleanName(r.author), translator: cleanName(r.translator), publisher: cleanPub(r.publisher),
     isbn: r.isbn, pages: r.pages, size: r.size, status, ...(r.genre ? { genre: r.genre } : {}) };
+  const web = r.form ? r.form === "웹소설" : $("asWeb") && $("asWeb").checked;
+  if (r.form) payload.form = r.form;
+  else if (web) payload.form = "웹소설";
+  if (web) { payload.genre = payload.genre || "픽션"; delete payload.size; if (!r.volumes) delete payload.pages; } // 전자책은 종이책 판형·쪽수가 안 맞아서
+  if (r.volumes) payload.volumes = r.volumes;
+  if (r.platform) payload.platform = r.platform;
   if (isDemo()) {
     replaceBook({ ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" });
     toast("책장에 꽂았어요 (미리보기)"); return;
@@ -2693,8 +2742,9 @@ async function addBook(r, status, el) {
     const { book } = await api("/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     replaceBook(book);
     const acts = el.closest(".acts");
-    acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button>`;
+    acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button><button class="btn" data-vols>여러 권이면 권수 넣기</button>`;
     acts.querySelector("[data-pickgenre]").onclick = () => openDetail(book.id);
+    acts.querySelector("[data-vols]").onclick = () => openVolForm(books.find((x) => x.id === book.id) || book);
     toast("노션에 추가했어요");
   } catch (e) {
     el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = false));
@@ -2709,17 +2759,30 @@ $("manualBtn").onclick = () => {
     <label class="lbl">제목 *</label><input class="field" id="mTitle">
     <label class="lbl">저자</label><input class="field" id="mAuthor">
     <label class="lbl">출판사</label><input class="field" id="mPub">
+    <label class="lbl">형태</label>
+    <div class="seg three" id="mForm" style="margin:0">${["종이책", "전자책", "웹소설"].map((f) => `<button data-form="${f}" class="${f === ($("asWeb").checked ? "웹소설" : "종이책") ? "on" : ""}">${f}</button>`).join("")}</div>
+    <label class="lbl">권수 (여러 권짜리면 전 몇 권)</label><input class="field" id="mVols" inputmode="numeric" placeholder="1권짜리면 비워 두세요">
+    <div id="mWeb">
+      <label class="lbl">플랫폼</label><input class="field" id="mPlat" list="mPlatList" placeholder="리디, 카카오페이지, 네이버시리즈…"><datalist id="mPlatList">${["리디", "카카오페이지", "네이버시리즈", "문피아", "밀리의서재", "교보eBook", "예스24", "알라딘"].map((x) => `<option value="${x}">`).join("")}</datalist>
+    </div>
     <label class="lbl">쪽수</label><input class="field" id="mPages" inputmode="numeric">
     <div class="row" style="margin-top:16px">
       <button class="btn" style="flex:1" data-st="읽고 싶은">읽고 싶은</button>
       <button class="btn primary" style="flex:1" data-st="읽는 중">읽는 중</button>
       <button class="btn" style="flex:1" data-st="완독">다 읽음</button>
     </div>`);
+  let mForm = $("asWeb").checked ? "웹소설" : "종이책";
+  const showWeb = () => { $("mWeb").style.display = mForm === "웹소설" ? "" : "none"; document.querySelectorAll("#mForm button").forEach((x) => x.classList.toggle("on", x.dataset.form === mForm)); };
+  document.querySelectorAll("#mForm button").forEach((el) => (el.onclick = () => { mForm = el.dataset.form; showWeb(); }));
+  showWeb();
   document.querySelectorAll(".sheet .row .btn").forEach((el) => (el.onclick = async () => {
     const title = $("mTitle").value.trim();
     if (!title) { toast("제목을 입력해 주세요", true); return; }
+    const web = mForm === "웹소설";
     await addBook({ title, author: $("mAuthor").value.trim(), translator: "", publisher: $("mPub").value.trim(),
-      isbn: "", pages: parseInt($("mPages").value, 10) || null, size: "" }, el.dataset.st, el);
+      isbn: "", pages: parseInt($("mPages").value, 10) || null, size: "", form: mForm,
+      volumes: parseInt($("mVols").value, 10) > 1 ? parseInt($("mVols").value, 10) : null,
+      ...(web ? { platform: $("mPlat").value.trim() } : {}) }, el.dataset.st, el);
     closeSheet();
   }));
 };
@@ -2845,7 +2908,7 @@ function renderCalendar(box) {
 }
 
 // 높이: 다 읽은 책을 쌓으면 몇 m인지 (두께는 쪽수로 어림)
-const thickMM = (b) => (b.pages || 280) * 0.06 + 4;
+const thickMM = (b) => totalThickMM(b);
 function renderHeight(box) {
   const y = today().slice(0, 4);
   const allDone = books.filter((b) => b.status === "완독");
@@ -2862,7 +2925,7 @@ function renderHeight(box) {
   const stackH = Math.round(mm * px);
   const hash = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
   const pile = done.map((b) => {
-    const s = parseSize(b.size), t = Math.max(2, thickMM(b) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
+    const s = parseSize(sizeOf(b)), t = Math.max(2, thickMM(b) * px), w = Math.round((s ? s.h : 210) * px), c = colorOf(b.title);
     const inner = b.spine && t >= 5 ? `<span class="rot" style="width:${t.toFixed(1)}px;height:${w}px"><img src="${esc(b.spine)}" alt="" loading="lazy" onerror="imgFailed(this)"></span>` : "";
     return `<button class="tb-book" data-open="${esc(b.id)}" style="height:${t.toFixed(1)}px;width:${w}px;background:${c};transform:translateX(${hash(b.id) % 7 - 3}px)" aria-label="${esc(b.title)}">${inner}</button>`;
   }).reverse().join("");
@@ -2872,13 +2935,13 @@ function renderHeight(box) {
     <div class="tall-head">
       <div class="month-chips center">${[["all", "지금까지"], ["year", y + "년"], ...months.map((m) => [m, `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`])].map(([k, n]) => `<button class="${k === heightScope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</div>
       <p class="tall-big">${mm ? big : "0<small>cm</small>"}</p>
-      <p class="tall-sub">${scopeName} 다 읽은 책 ${done.length}권 · ${pages.toLocaleString()}쪽</p>
+      <p class="tall-sub">${scopeName} 다 읽은 책 ${done.length}권${done.some((b) => volsOf(b) > 1) ? ` (낱권 ${done.reduce((n, b) => n + volsOf(b), 0)}권)` : ""} · ${pages.toLocaleString()}쪽</p>
     </div>
     ${done.length ? `<div class="tall-stage">
       <div class="tall-pile" style="height:${stackH}px">${pile}</div>
       <div class="tall-ruler" style="height:${stackH}px">${ticks.map((t) => `<span style="bottom:${(t * px).toFixed(0)}px">${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span>`).join("")}</div>
     </div><div class="tall-ground"></div>` : `<p class="empty">완독한 책이 생기면 여기에 쌓여요.</p>`}
-    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.06mm + 표지 4mm). 책을 누르면 정보가 열려요.</p>
+    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.06mm + 표지 4mm). 웹소설은 46판, 1권 280쪽으로 치고 권수만큼 쌓아요. 책을 누르면 정보가 열려요.</p>
   </div>`;
   box.querySelectorAll("[data-scope]").forEach((el) => (el.onclick = () => { heightScope = el.dataset.scope; renderHeight(box); }));
   box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
@@ -2970,7 +3033,7 @@ function renderList() {
 
 // ───────── 장르: 대분류(픽션·논픽션·시)는 자동, 세부 장르는 직접 ─────────
 const GENRES = ["픽션", "논픽션", "시"];
-const SUB_BASE = { 픽션: ["일반", "추미스", "공포", "SF", "판타지", "로맨스"], 논픽션: ["사회", "에세이", "인문", "역사", "과학", "경제경영", "자기계발", "여행"], 시: [] };
+const SUB_BASE = { 픽션: ["일반", "추미스", "공포", "SF", "판타지", "로맨스", "로판", "현판", "무협", "BL"], 논픽션: ["사회", "에세이", "인문", "역사", "과학", "경제경영", "자기계발", "여행"], 시: [] };
 const GENRE_COLOR = { 픽션: "#9b3b2f", 논픽션: "#3f5f86", 시: "#b7793a", 미분류: "#9a948b" };
 // 예전 '카테고리' 칸만 있는 책도 통계에 들어가게 (장르 칸이 비었을 때만)
 const genreOf = (b) => b.genre || (b.category === "소설" ? "픽션" : b.category === "시" ? "시" : b.category ? "논픽션" : "");
@@ -3008,6 +3071,7 @@ function bindGenre(b) {
 }
 
 let statsScope = "all";
+let statsKind = store.get("statsKind", "all");
 let statsOpen = store.get("statsOpen", { 픽션: true, 논픽션: true, 시: true, 미분류: true });
 let statsBusy = false;
 function renderStats() {
@@ -3018,7 +3082,9 @@ function renderStats() {
   const months = [...new Set(allDone.map((b) => String(b.end || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse();
   if (!["all", "year"].includes(statsScope) && !months.includes(statsScope)) statsScope = "all";
   const inScope = (b) => statsScope === "all" || String(b.end || "").startsWith(statsScope === "year" ? y : statsScope);
-  const done = allDone.filter(inScope);
+  const kindOk = (b) => statsKind === "all" || (statsKind === "web" ? isWeb(b) : !isWeb(b));
+  const done = allDone.filter((b) => inScope(b) && kindOk(b));
+  const hasWeb = allDone.some(isWeb);
   const total = done.length;
   const TICKS = 25;
   const bar = (n, c) => { const on = total ? Math.round((n / total) * TICKS) : 0; return `<div class="gs-bar" style="--gc:${c}">${Array.from({ length: TICKS }, (_, i) => `<b class="${i < Math.max(on, n ? 1 : 0) ? "on" : ""}"></b>`).join("")}</div>`; };
@@ -3039,8 +3105,9 @@ function renderStats() {
   const noSub = books.filter((b) => b.genre && b.genre !== "시" && !b.subgenre && b.status === "완독");
   const scopeName = statsScope === "all" ? "지금까지" : statsScope === "year" ? y + "년" : `${statsScope.slice(0, 4)}년 ${+statsScope.slice(5, 7)}월`;
   box.innerHTML = `<div class="month-chips center">${[["all", "지금까지"], ["year", y + "년"], ...months.map((m) => [m, `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`])].map(([k, n]) => `<button class="${k === statsScope ? "on" : ""}" data-sscope="${k}">${n}</button>`).join("")}</div>
+    ${hasWeb ? `<div class="seg three" style="margin:2px 0 8px">${[["all", "전체"], ["book", "책"], ["web", "웹소설"]].map(([k, n]) => `<button data-skind="${k}" class="${k === statsKind ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}
     <section class="gs-card">
-      <div class="gs-title"><h2>장르별</h2><span>${scopeName} 다 읽은 책 ${total}권</span></div>
+      <div class="gs-title"><h2>장르별</h2><span>${scopeName} 다 읽은 ${statsKind === "web" ? "웹소설" : "책"} ${total}권</span></div>
       ${total ? rows : `<p class="gs-none">이 기간에 다 읽은 책이 없어요.</p>`}
     </section>
     ${noGenre.length ? `<div class="gs-todo"><p><b>장르가 비어 있는 책 ${noGenre.length}권</b><br>ISBN이 있으면 국립중앙도서관 분류로, 없으면 노션 '카테고리'로 채워요. 소설인지 알 수 없는 책은 그대로 두니 직접 골라 주세요.</p>
@@ -3049,6 +3116,7 @@ function renderStats() {
     ${noSub.length ? `<div class="gs-todo"><p><b>세부 장르를 안 고른 다 읽은 책 ${noSub.length}권</b> · 눌러서 골라 주세요</p>
       <div class="gs-list">${noSub.map((b) => `<button data-open="${esc(b.id)}">${esc(b.title)}</button>`).join("")}</div></div>` : ""}
     <p class="cal-legend">다 읽은 책만 세요. 장르는 책을 눌러 책 정보 창에서 바꿀 수 있어요.</p>`;
+  box.querySelectorAll("[data-skind]").forEach((el) => (el.onclick = () => { statsKind = el.dataset.skind; store.set("statsKind", statsKind); renderStats(); }));
   box.querySelectorAll("[data-sscope]").forEach((el) => (el.onclick = () => { statsScope = el.dataset.sscope; renderStats(); }));
   box.querySelectorAll("[data-gtoggle]").forEach((el) => (el.onclick = () => { const g = el.dataset.gtoggle; statsOpen[g] = statsOpen[g] === false; store.set("statsOpen", statsOpen); renderStats(); }));
   box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
