@@ -2730,7 +2730,7 @@ async function addBook(r, status, el) {
   const web = r.form ? r.form === "웹소설" : $("asWeb") && $("asWeb").checked;
   if (r.form) payload.form = r.form;
   else if (web) payload.form = "웹소설";
-  if (web) { payload.genre = payload.genre || "픽션"; delete payload.size; if (!r.volumes) delete payload.pages; } // 전자책은 종이책 판형·쪽수가 안 맞아서
+  if (web) { payload.genre = payload.genre || "픽션"; if (!r.form) { delete payload.size; delete payload.pages; } } // 전자책은 종이책 판형·쪽수가 안 맞아서
   if (r.volumes) payload.volumes = r.volumes;
   if (r.platform) payload.platform = r.platform;
   if (isDemo()) {
