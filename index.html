@@ -560,11 +560,45 @@
   .prop-chip.on span { color: #a5773f; }
   .props-all { display: flex; gap: 8px; margin-top: 14px; }
 
+  /* 통계: 장르 */
+  #statsView { padding: 4px 16px 120px; max-width: 680px; margin: 0 auto; }
+  .gs-card { background: #fbf8f2; border: 1px solid #eadfcd; border-radius: 16px; padding: 16px 16px 10px; margin: 6px 0 14px; }
+  .gs-title { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px dashed #d9c6a6; }
+  .gs-title h2 { margin: 0; font-family: var(--serif); font-size: 18px; color: #6b4a26; }
+  .gs-title span { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .gs-row { display: grid; grid-template-columns: 1fr auto 46px; align-items: center; gap: 8px; padding: 9px 0 3px; }
+  .gs-row.sub { padding-top: 5px; }
+  .gs-name { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); text-align: left; min-width: 0; }
+  .gs-name i { font-style: normal; font-size: 11px; color: #a88a62; width: 12px; display: inline-block; transition: transform .15s; }
+  .gs-name.closed i { transform: rotate(-90deg); }
+  .gs-row.sub .gs-name { font-weight: 500; font-size: 14px; padding-left: 26px; position: relative; color: #4a423b; }
+  .gs-row.sub .gs-name::before { content: ""; position: absolute; left: 9px; top: -14px; height: 24px; width: 11px; border-left: 1px solid #cdb995; border-bottom: 1px solid #cdb995; }
+  .gs-n { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gs-p { font-size: 12px; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; }
+  .gs-bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 14px; margin: 2px 0 2px; }
+  .gs-row.sub .gs-bar { padding-left: 26px; height: 11px; }
+  .gs-bar b { flex: 1; border-radius: 2px; background: #ece3d3; }
+  .gs-bar b.on { background: var(--gc, #a0522d); }
+  .gs-none { color: var(--sub); font-size: 13px; margin: 10px 0 4px; }
+  .gs-todo { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
+  .gs-todo p { margin: 0 0 8px; }
+  .gs-todo .btn { width: 100%; }
+  .gs-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .gs-list button { border: 1px solid var(--line); background: #faf8f4; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; color: #4a423b; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 책 정보 창: 장르 고르기 */
+  .genre-box { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 12px 12px; margin: 0 0 10px; }
+  .genre-box .gb-h { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .genre-box .seg { margin: 0 0 8px; }
+  .g-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .g-chips button { border: 1px solid var(--line); background: #faf8f4; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; color: var(--sub); }
+  .g-chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
   /* 아래 탭 */
   nav.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6;
     display: flex; gap: 2px; padding: 5px; background: rgba(255,255,255,.94); backdrop-filter: blur(12px);
     border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
-  nav.tabs button { white-space: nowrap; border: 0; background: none; border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 15px; color: var(--sub); }
+  nav.tabs button { white-space: nowrap; border: 0; background: none; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: 15px; color: var(--sub); }
+  @media (max-width: 380px) { nav.tabs button { padding: 9px 8px; font-size: 14px; } }
   nav.tabs button.on { background: var(--ink); color: #fff; }
 
   /* 책 추가 */
@@ -664,6 +698,7 @@
   <!-- 책 추가 -->
   <div id="listView" class="hidden"></div>
   <div id="recapView" class="hidden"></div>
+  <div id="statsView" class="hidden"></div>
   <div id="addView" class="hidden">
     <div class="add-wrap">
       <div class="row">
@@ -695,6 +730,7 @@
   <button id="tabShelf" class="on">책장</button>
   <button id="tabList">목록</button>
   <button id="tabRecap">돌아보기</button>
+  <button id="tabStats">통계</button>
   <button id="tabAdd">책 추가</button>
 </nav>
 
@@ -704,7 +740,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02s";
+const APP_VERSION = "2026-12-03a";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -2151,6 +2187,7 @@ function openDetail(id) {
     <div class="seg three">${["전면", "책등", "눕힘"].map((m) => `<button data-disp="${m}" class="${displayOf(b) === m ? "on" : ""}">${{ 전면: "표지 보이게", 책등: "책등 보이게", 눕힘: "눕히기" }[m]}</button>`).join("")}</div>
     <div class="rate-row"><div class="stars2" id="stars" role="slider" aria-label="별점" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${b.rating || 0}">${starsHtml(b.rating || 0)}</div>
       <select id="rateSel" aria-label="별점 고르기">${[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => `<option value="${v}" ${v === (b.rating || 0) ? "selected" : ""}>${v ? v.toFixed(1) : "없음"}</option>`).join("")}</select></div>
+    ${genreBox(b)}
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
@@ -2169,6 +2206,7 @@ function openDetail(id) {
   [["dStart", "start"], ["dEnd", "end"]].forEach(([id, k]) => ($(id).onchange = () => { const v = $(id).value; if (v !== (b[k] || "")) changeBook(b, { [k]: v }); }));
   document.querySelectorAll(".seg button[data-disp]").forEach((el) => (el.onclick = () => changeDisplay(b, el.dataset.disp)));
   bindStars(b);
+  bindGenre(b);
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
   $("editSize").onclick = () => openSizeForm(b);
   $("editInfo").onclick = () => openInfoForm(b);
@@ -2380,6 +2418,7 @@ function bindStars(b) {
 let optionsCache = null;
 const INFO_FIELDS = [
   ["title", "제목", "text"], ["author", "저자", "text"], ["translator", "옮긴이", "text"],
+  ["genre", "장르", "select"], ["subgenre", "세부 장르", "select"],
   ["category", "카테고리", "select"], ["publisher", "출판사", "select"], ["form", "형태", "select"],
   ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"],
   ["start", "시작일", "date"], ["end", "종료일", "date"], ["isbn", "ISBN", "text"], ["size", "판형 (가로*세로 mm)", "text"],
@@ -2392,9 +2431,9 @@ async function openInfoForm(b) {
   };
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책 정보 수정</h2>
     <p class="hint" style="margin-top:0">고친 칸만 노션에 저장돼요. 칸을 비우면 노션에서도 지워져요.</p>
-    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 9).map(row).join("")}</div>
-    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(9, 11).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
-    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(11).map(row).join("")}</div>
+    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 11).map(row).join("")}</div>
+    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(11, 13).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
+    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(13).map(row).join("")}</div>
     <div class="d-acts"><button class="btn" id="ifBack">취소</button><button class="btn primary" id="ifSave">노션에 저장</button></div>`);
   $("ifBack").onclick = () => openDetail(b.id);
   const fill = (opts) => { for (const [k, list] of Object.entries(opts || {})) { const dl = $("opt-" + k); if (dl) dl.innerHTML = list.map((o) => `<option value="${esc(o)}">`).join(""); } };
@@ -2411,6 +2450,8 @@ async function openInfoForm(b) {
     });
     if (patch.__bad) { toast(patch.__bad, true); return; }
     if (patch.title === "") { toast("제목은 비울 수 없어요", true); return; }
+    if (patch.genre && !GENRES.includes(patch.genre)) { toast("장르는 픽션·논픽션·시 중에서 골라 주세요", true); return; }
+    if ((patch.genre !== undefined || patch.subgenre !== undefined) && !isDemo() && serverVersion < 14) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if (!Object.keys(patch).length) { openDetail(b.id); return; }
     if (isDemo()) { replaceBook({ ...b, ...patch }); openDetail(b.id); toast("미리보기라 노션에는 저장되지 않아요"); return; }
     if (serverVersion < 10) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
@@ -2642,7 +2683,7 @@ const cleanPub = (s) => String(s || "").replace(/^\s*(\((도서출판|주|사|�
 
 async function addBook(r, status, el) {
   const payload = { title: r.title, author: cleanName(r.author), translator: cleanName(r.translator), publisher: cleanPub(r.publisher),
-    isbn: r.isbn, pages: r.pages, size: r.size, status };
+    isbn: r.isbn, pages: r.pages, size: r.size, status, ...(r.genre ? { genre: r.genre } : {}) };
   if (isDemo()) {
     replaceBook({ ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" });
     toast("책장에 꽂았어요 (미리보기)"); return;
@@ -2651,7 +2692,9 @@ async function addBook(r, status, el) {
   try {
     const { book } = await api("/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     replaceBook(book);
-    el.closest(".acts").innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요</span>`;
+    const acts = el.closest(".acts");
+    acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button>`;
+    acts.querySelector("[data-pickgenre]").onclick = () => openDetail(book.id);
     toast("노션에 추가했어요");
   } catch (e) {
     el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = false));
@@ -2925,17 +2968,134 @@ function renderList() {
 }
 { const base2 = renderShelf; renderShelf = function () { base2(); renderList(); }; }
 
+// ───────── 장르: 대분류(픽션·논픽션·시)는 자동, 세부 장르는 직접 ─────────
+const GENRES = ["픽션", "논픽션", "시"];
+const SUB_BASE = { 픽션: ["일반", "추미스", "공포", "SF", "판타지", "로맨스"], 논픽션: ["사회", "에세이", "인문", "역사", "과학", "경제경영", "자기계발", "여행"], 시: [] };
+const GENRE_COLOR = { 픽션: "#9b3b2f", 논픽션: "#3f5f86", 시: "#b7793a", 미분류: "#9a948b" };
+// 예전 '카테고리' 칸만 있는 책도 통계에 들어가게 (장르 칸이 비었을 때만)
+const genreOf = (b) => b.genre || (b.category === "소설" ? "픽션" : b.category === "시" ? "시" : b.category ? "논픽션" : "");
+const subgenreOf = (b) => b.subgenre || (genreOf(b) === "논픽션" && SUB_BASE.논픽션.includes(b.category) ? b.category : "");
+const subOptions = (g) => [...new Set([...(SUB_BASE[g] || []), ...books.filter((x) => genreOf(x) === g && x.subgenre).map((x) => x.subgenre)])];
+
+function genreBox(b) {
+  const g = b.genre || "";
+  const subs = g ? subOptions(g) : [];
+  return `<div class="genre-box"><div class="gb-h"><span>장르</span><span>${!b.genre && genreOf(b) ? "카테고리로 어림: " + esc(genreOf(b)) : ""}</span></div>
+    <div class="seg three">${GENRES.map((x) => `<button data-genre="${x}" class="${g === x ? "on" : ""}">${x}</button>`).join("")}</div>
+    ${g ? `<div class="g-chips">${subs.map((x) => `<button data-sub="${esc(x)}" class="${b.subgenre === x ? "on" : ""}">${esc(x)}</button>`).join("")}<button data-sub-new>+ 직접</button></div>` : `<p class="hint" style="margin:0">장르를 고르면 세부 장르가 나와요.</p>`}
+  </div>`;
+}
+function bindGenre(b) {
+  const save = (patch) => {
+    if (!isDemo() && serverVersion && serverVersion < 14) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    changeBook(b, patch);
+  };
+  document.querySelectorAll("[data-genre]").forEach((el) => (el.onclick = () => {
+    const g = el.dataset.genre;
+    if (g === b.genre) { save({ genre: "", subgenre: "" }); return; } // 다시 누르면 비우기
+    const keepSub = b.subgenre && subOptions(g).includes(b.subgenre);
+    save({ genre: g, ...(keepSub || !b.subgenre ? {} : { subgenre: "" }) });
+  }));
+  document.querySelectorAll("[data-sub]").forEach((el) => (el.onclick = () => save({ subgenre: el.dataset.sub === b.subgenre ? "" : el.dataset.sub })));
+  const add = document.querySelector("[data-sub-new]");
+  if (add) add.onclick = () => {
+    const box = add.parentElement;
+    box.insertAdjacentHTML("beforeend", `<div class="row" style="width:100%;margin-top:4px"><input class="field" id="subNew" placeholder="예: 청소년, 그래픽노블" style="flex:1"><button class="btn primary" id="subNewOk">저장</button></div>`);
+    add.remove(); $("subNew").focus();
+    const ok = () => { const v = $("subNew").value.trim().replace(/,/g, " "); if (v) save({ subgenre: v }); };
+    $("subNewOk").onclick = ok; $("subNew").onkeydown = (e) => { if (e.key === "Enter") ok(); };
+  };
+}
+
+let statsScope = "all";
+let statsOpen = store.get("statsOpen", { 픽션: true, 논픽션: true, 시: true, 미분류: true });
+let statsBusy = false;
+function renderStats() {
+  const box = $("statsView");
+  if (!box || box.classList.contains("hidden")) return;
+  const y = today().slice(0, 4);
+  const allDone = books.filter((b) => b.status === "완독");
+  const months = [...new Set(allDone.map((b) => String(b.end || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse();
+  if (!["all", "year"].includes(statsScope) && !months.includes(statsScope)) statsScope = "all";
+  const inScope = (b) => statsScope === "all" || String(b.end || "").startsWith(statsScope === "year" ? y : statsScope);
+  const done = allDone.filter(inScope);
+  const total = done.length;
+  const TICKS = 25;
+  const bar = (n, c) => { const on = total ? Math.round((n / total) * TICKS) : 0; return `<div class="gs-bar" style="--gc:${c}">${Array.from({ length: TICKS }, (_, i) => `<b class="${i < Math.max(on, n ? 1 : 0) ? "on" : ""}"></b>`).join("")}</div>`; };
+  const pct = (n) => (total ? ((n / total) * 100).toFixed(1) : "0") + "%";
+  const groups = [...GENRES, "미분류"].map((g) => {
+    const list = done.filter((b) => (genreOf(b) || "미분류") === g);
+    const subs = new Map();
+    for (const b of list) { const s = subgenreOf(b) || (g === "미분류" || g === "시" ? "" : "세부 장르 없음"); if (s) subs.set(s, (subs.get(s) || 0) + 1); }
+    return { g, n: list.length, subs: [...subs].sort((a, b) => b[1] - a[1] || (a[0] === "세부 장르 없음") - (b[0] === "세부 장르 없음")) };
+  }).filter((x) => x.g !== "미분류" || x.n);
+  const rows = groups.map(({ g, n, subs }) => {
+    const c = GENRE_COLOR[g], open = statsOpen[g] !== false && subs.length;
+    return `<div class="gs-row"><button class="gs-name ${open ? "" : "closed"}" data-gtoggle="${g}"><i>${subs.length ? "▼" : ""}</i>${g}</button><span class="gs-n">${n}권</span><span class="gs-p">${pct(n)}</span>${bar(n, c)}</div>`
+      + (open ? subs.map(([s, k]) => `<div class="gs-row sub"><span class="gs-name">${esc(s)}</span><span class="gs-n">${k}권</span><span class="gs-p">${pct(k)}</span>${bar(k, c)}</div>`).join("") : "");
+  }).join("");
+  // 장르가 비어 있는 책 (노션 장르 칸 기준, 범위와 상관없이 전체)
+  const noGenre = books.filter((b) => !b.genre);
+  const noSub = books.filter((b) => b.genre && b.genre !== "시" && !b.subgenre && b.status === "완독");
+  const scopeName = statsScope === "all" ? "지금까지" : statsScope === "year" ? y + "년" : `${statsScope.slice(0, 4)}년 ${+statsScope.slice(5, 7)}월`;
+  box.innerHTML = `<div class="month-chips center">${[["all", "지금까지"], ["year", y + "년"], ...months.map((m) => [m, `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`])].map(([k, n]) => `<button class="${k === statsScope ? "on" : ""}" data-sscope="${k}">${n}</button>`).join("")}</div>
+    <section class="gs-card">
+      <div class="gs-title"><h2>장르별</h2><span>${scopeName} 다 읽은 책 ${total}권</span></div>
+      ${total ? rows : `<p class="gs-none">이 기간에 다 읽은 책이 없어요.</p>`}
+    </section>
+    ${noGenre.length ? `<div class="gs-todo"><p><b>장르가 비어 있는 책 ${noGenre.length}권</b><br>ISBN이 있으면 국립중앙도서관 분류로, 없으면 노션 '카테고리'로 채워요. 소설인지 알 수 없는 책은 그대로 두니 직접 골라 주세요.</p>
+      <button class="btn primary" id="gsFill" ${statsBusy ? "disabled" : ""}>${statsBusy ? "채우는 중…" : "장르 자동으로 채우기"}</button>
+      <div class="gs-list">${noGenre.slice(0, 30).map((b) => `<button data-open="${esc(b.id)}">${esc(b.title)}</button>`).join("")}${noGenre.length > 30 ? `<button disabled>외 ${noGenre.length - 30}권</button>` : ""}</div></div>` : ""}
+    ${noSub.length ? `<div class="gs-todo"><p><b>세부 장르를 안 고른 다 읽은 책 ${noSub.length}권</b> · 눌러서 골라 주세요</p>
+      <div class="gs-list">${noSub.map((b) => `<button data-open="${esc(b.id)}">${esc(b.title)}</button>`).join("")}</div></div>` : ""}
+    <p class="cal-legend">다 읽은 책만 세요. 장르는 책을 눌러 책 정보 창에서 바꿀 수 있어요.</p>`;
+  box.querySelectorAll("[data-sscope]").forEach((el) => (el.onclick = () => { statsScope = el.dataset.sscope; renderStats(); }));
+  box.querySelectorAll("[data-gtoggle]").forEach((el) => (el.onclick = () => { const g = el.dataset.gtoggle; statsOpen[g] = statsOpen[g] === false; store.set("statsOpen", statsOpen); renderStats(); }));
+  box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
+  if ($("gsFill")) $("gsFill").onclick = () => fillGenres(noGenre);
+}
+
+// 장르 빈 책 채우기: ISBN → 국립중앙도서관 분류, 없거나 모르면 카테고리
+async function fillGenres(list) {
+  if (isDemo()) {
+    list.forEach((b) => { const g = genreOf(b); if (g) replaceBook({ ...b, genre: g }); });
+    toast("미리보기라 카테고리로만 채웠어요"); return;
+  }
+  if (serverVersion < 14) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+  statsBusy = true; renderStats();
+  let ok = 0, unknown = 0, fail = 0;
+  for (const b of list) {
+    try {
+      let g = "";
+      if (b.isbn) { const r = (await api("/search?isbn=" + encodeURIComponent(b.isbn))).results || []; g = (r[0] && r[0].genre) || ""; }
+      if (!g) g = genreOf(b);
+      if (!g) { unknown++; continue; }
+      const patch = { genre: g };
+      const sub = subgenreOf({ ...b, genre: g });
+      if (sub && !b.subgenre) patch.subgenre = sub;
+      const { book } = await api("/books/" + b.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+      replaceBook(book); ok++;
+    } catch { fail++; }
+  }
+  statsBusy = false; renderStats();
+  toast(`${ok}권 채웠어요${unknown ? ` · ${unknown}권은 알 수 없어서 직접 골라 주세요` : ""}${fail ? ` · ${fail}권 실패` : ""}`, fail > 0);
+}
+{ const base3 = renderShelf; renderShelf = function () { base3(); renderStats(); }; }
+
 // ───────── 화면 전환 ─────────
 function showTab(which) {
   $("shelfView").classList.toggle("hidden", which !== "shelf");
   $("addView").classList.toggle("hidden", which !== "add");
   $("recapView").classList.toggle("hidden", which !== "recap");
   $("listView").classList.toggle("hidden", which !== "list");
+  $("statsView").classList.toggle("hidden", which !== "stats");
+  $("tabStats").classList.toggle("on", which === "stats");
   $("tabList").classList.toggle("on", which === "list");
   $("tabShelf").classList.toggle("on", which === "shelf");
   $("tabAdd").classList.toggle("on", which === "add");
   $("tabRecap").classList.toggle("on", which === "recap");
-  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "돌아보기", list: "책 목록" }[which];
+  $("title").textContent = { shelf: "나의 책장", add: "책 추가", recap: "돌아보기", list: "책 목록", stats: "통계" }[which];
+  if (which === "stats") renderStats();
   if (which === "recap") renderRecap();
   if (which === "list") renderList();
   if (which !== "add") stopScan();
@@ -2946,6 +3106,7 @@ $("tabShelf").onclick = () => showTab("shelf");
 $("tabAdd").onclick = () => showTab("add");
 $("tabList").onclick = () => showTab("list");
 $("tabRecap").onclick = () => showTab("recap");
+$("tabStats").onclick = () => showTab("stats");
 $("settingsBtn").onclick = openSettings;
 $("findBtn").onclick = () => { const box = $("filterBox"); box.classList.toggle("hidden"); if (!box.classList.contains("hidden")) $("filterInput").focus(); else { $("filterInput").value = ""; filterText = ""; renderShelf(); } };
 $("refreshBtn").onclick = () => { loadBooks(); toast("새로 불러왔어요"); };

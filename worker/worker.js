@@ -9,8 +9,9 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 13; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 14; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
+const GENRES = ["픽션", "논픽션", "시"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -108,9 +109,24 @@ async function search(url, env) {
       date: d.REAL_PUBLISH_DATE || d.PUBLISH_PREDATE || "",
       ebook: d.EBOOK_YN === "Y",
       edition: d.EDITION_STMT || "",
+      genre: genreOf(d),
+      kdc: String(d.KDC || "").trim(),
     });
   }
   return { results, version: SERVER_VERSION };
+}
+
+// 장르 대분류 (픽션·논픽션·시) 자동 판단
+// KDC 문학(8xx)은 셋째 자리가 형식: 1 시, 2 희곡, 3 소설, 4 수필 … → 소설·희곡은 픽션, 시는 시, 나머지는 논픽션
+// 문학이 아닌 분류(0~7, 9)는 논픽션. KDC가 없으면 ISBN 부가기호로: 문학(8xx)은 소설인지 알 수 없어서 비워 둬요
+function genreOf(d) {
+  const kdc = String(d.KDC || "").trim();
+  const m = kdc.match(/^8(\d)(\d)/);
+  if (m) return m[2] === "3" || m[2] === "2" ? "픽션" : m[2] === "1" ? "시" : m[2] === "0" ? "" : "논픽션";
+  if (/^\d/.test(kdc)) return "논픽션";
+  const add = String(d.EA_ADD_CODE || d.SET_ADD_CODE || "").replace(/\D/g, "");
+  if (add.length === 5) return add[2] === "8" ? "" : "논픽션";
+  return "";
 }
 
 function splitAuthor(raw) {
@@ -160,6 +176,8 @@ function toBook(page) {
     translator: txt(p["옮긴이"]),
     publisher: p["출판사"]?.select?.name || "",
     category: p["카테고리"]?.select?.name || "",
+    genre: p["장르"]?.select?.name || "",
+    subgenre: p["세부 장르"]?.select?.name || "",
     form: p["형태"]?.select?.name || "",
     own: p["소장 방식"]?.select?.name || "",
     platform: p["플랫폼"]?.select?.name || "",
@@ -209,6 +227,8 @@ async function createBook(b, env) {
   };
   if (b.publisher) props["출판사"] = { select: { name: b.publisher.replace(/,/g, " ").slice(0, 100) } };
   if (b.pages) props["전체페이지"] = { number: Number(b.pages) };
+  if (GENRES.includes(b.genre)) props["장르"] = { select: { name: b.genre } };
+  if (b.subgenre) props["세부 장르"] = { select: { name: String(b.subgenre).replace(/,/g, " ").slice(0, 100) } };
   if (status === "읽는 중") props["시작일"] = { date: { start: today() } };
   if (status === "완독" || status === "중단") props["종료일"] = { date: { start: today() } };
   const page = await notion(env, "pages", "POST", { parent: { database_id: NOTION_DB_ID }, icon: { type: "external", external: { url: "https://www.notion.so/icons/book-closed_lightgray.svg" } }, properties: props, children: noteSkeleton() });
@@ -236,6 +256,11 @@ async function updateBook(id, b, env) {
   if (b.translator !== undefined) props["옮긴이"] = rt(b.translator);
   if (b.publisher !== undefined) props["출판사"] = sel(b.publisher);
   if (b.category !== undefined) props["카테고리"] = sel(b.category);
+  if (b.genre !== undefined) {
+    if (b.genre && !GENRES.includes(b.genre)) throw new Error("장르는 픽션·논픽션·시 중에서 골라 주세요");
+    props["장르"] = sel(b.genre);
+  }
+  if (b.subgenre !== undefined) props["세부 장르"] = sel(b.subgenre);
   if (b.form !== undefined) props["형태"] = sel(b.form);
   if (b.own !== undefined) props["소장 방식"] = sel(b.own);
   if (b.platform !== undefined) props["플랫폼"] = sel(b.platform);
@@ -392,11 +417,11 @@ async function listNotes(id, env) {
 }
 
 
-// 선택 칸(카테고리·출판사·형태·소장 방식·플랫폼)의 노션 선택지
+// 선택 칸(카테고리·장르·출판사·형태·소장 방식·플랫폼)의 노션 선택지
 async function listOptions(env) {
   const db = await notion(env, "databases/" + NOTION_DB_ID);
   const opt = (name) => (db.properties[name]?.select?.options || []).map((o) => o.name);
-  return { options: { category: opt("카테고리"), publisher: opt("출판사"), form: opt("형태"), own: opt("소장 방식"), platform: opt("플랫폼") } };
+  return { options: { category: opt("카테고리"), genre: opt("장르"), subgenre: opt("세부 장르"), publisher: opt("출판사"), form: opt("형태"), own: opt("소장 방식"), platform: opt("플랫폼") } };
 }
 
 
