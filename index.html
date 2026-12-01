@@ -375,6 +375,19 @@
   .q-del p { margin: 0; flex: 1; white-space: pre-wrap; }
   .q-x { flex: none; border: 0; background: none; color: #b8b0a6; font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 8px; }
   .q-x.sure { background: #b5483a; color: #fff; }
+  .st-fold { border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 4px 0 10px; }
+  .st-fold summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; }
+  .st-fold summary::-webkit-details-marker { display: none; }
+  .st-label { font-size: 13px; color: var(--sub); }
+  .st-now { font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #eee9e1; }
+  .st-now.st-1 { background: #fbefb7; } .st-now.st-2 { background: #dbe8f6; } .st-now.st-3 { background: #f6dcd8; }
+  .st-hint { margin-left: auto; font-size: 12px; color: var(--sub); }
+  .st-fold[open] .st-hint { visibility: hidden; }
+  .st-opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding: 0 12px 12px; }
+  .st-opts .btn { font-size: 13px; padding: 10px 4px; min-width: 0; white-space: nowrap; }
+  .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+  .date-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); }
+  .date-row input { padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; color: var(--ink); min-width: 0; }
   .if-group { background: #fbf8f2; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
   .if-group h3 { margin: 2px 0 6px; font-size: 14px; }
   .if-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
@@ -586,7 +599,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01k";
+const APP_VERSION = "2026-12-01l";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1380,7 +1393,12 @@ function openDetail(id) {
         ${b.start || b.end ? `<p>${b.start && b.end ? esc(b.start) + " ~ " + esc(b.end) : b.end ? esc(b.end) + " 다 읽음" : esc(b.start) + " 부터 읽는 중"}</p>` : ""}
       </div>
     </div>
-    <div class="seg">${STATUSES.map((st) => `<button data-st="${st}" class="${b.status === st ? "on" : ""}">${st}</button>`).join("")}</div>
+    <details class="st-fold" id="stFold"><summary><span class="st-label">상태</span><b class="st-now st-${STATUSES.indexOf(b.status)}">${esc(b.status || "없음")}</b><span class="st-hint">바꾸기 ▾</span></summary>
+      <div class="st-opts">${STATUSES.filter((st) => st !== b.status).map((st) => `<button class="btn" data-st="${st}">${st}</button>`).join("")}</div></details>
+    <div class="date-row">
+      <label>시작일<input type="date" id="dStart" value="${esc(b.start || "")}"></label>
+      <label>${b.status === "중단" ? "중단일" : "완독일"}<input type="date" id="dEnd" value="${esc(b.end || "")}"></label>
+    </div>
     <div class="seg three">${["전면", "책등", "눕힘"].map((m) => `<button data-disp="${m}" class="${displayOf(b) === m ? "on" : ""}">${{ 전면: "표지 보이게", 책등: "책등 보이게", 눕힘: "눕히기" }[m]}</button>`).join("")}</div>
     <div class="rate-row"><div class="stars2" id="stars" role="slider" aria-label="별점" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${b.rating || 0}">${starsHtml(b.rating || 0)}</div>
       <select id="rateSel" aria-label="별점 고르기">${[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((v) => `<option value="${v}" ${v === (b.rating || 0) ? "selected" : ""}>${v ? v.toFixed(1) : "없음"}</option>`).join("")}</select></div>
@@ -1396,7 +1414,9 @@ function openDetail(id) {
     <p class="d-note">상태를 바꾸면 노션에 날짜도 같이 남아요.</p>
     <button class="del-link" id="delBook">이 책 지우기</button>
   `);
-  document.querySelectorAll(".seg button[data-st]").forEach((el) => (el.onclick = () => changeBook(b, { status: el.dataset.st })));
+  document.querySelectorAll(".st-opts button[data-st]").forEach((el) => (el.onclick = () => changeBook(b, { status: el.dataset.st })));
+  // 날짜 직접 고치기 (비우면 지워요)
+  [["dStart", "start"], ["dEnd", "end"]].forEach(([id, k]) => ($(id).onchange = () => { const v = $(id).value; if (v !== (b[k] || "")) changeBook(b, { [k]: v }); }));
   document.querySelectorAll(".seg button[data-disp]").forEach((el) => (el.onclick = () => changeDisplay(b, el.dataset.disp)));
   bindStars(b);
   if ($("fillInfo")) $("fillInfo").onclick = () => chooseInfo(b);
