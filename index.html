@@ -333,6 +333,8 @@
   .bc-plank { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #e2b383 0, #d29e6a 40%, #b98352 100%); box-shadow: 0 2px 3px rgba(110,70,30,.3); z-index: 1; }
   .bc-led { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255,226,170,.75) 0, rgba(255,222,160,.3) 25%, rgba(255,220,160,.06) 75%, transparent); }
   .room2.bc.lamp-off .bc-led { display: none; }
+  .bc-curtain { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(80,50,20,.18)); }
+  .bc-curtain svg { display: block; }
   .bc-shadow { position: absolute; height: 14px; background: radial-gradient(ellipse at center, rgba(70,45,25,.28), transparent 70%); }
   .room2.bc .srow { position: absolute; left: 0; right: 0; }
   #recapView { padding: 4px 4px 120px; }
@@ -655,7 +657,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02e";
+const APP_VERSION = "2026-12-02f";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1048,8 +1050,8 @@ let shelfCounts = store.get("shelfCounts", {});
 let customProps = store.get("customProps", []);
 const allProps = () => [...TOP_PROPS, ...customProps.map((c) => ["u:" + c.id, c.name])];
 const customOf = (k) => (k.startsWith("u:") ? customProps.find((c) => c.id === k.slice(2)) : null);
-const TOP_PROPS = [["curtain", "커튼(크림)"], ["curtain3", "커튼(세이지)"], ["curtain2", "커튼(세로줄)"], ["tree", "크리스마스 트리"], ["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
-let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
+const TOP_PROPS = [["tree", "크리스마스 트리"], ["stand", "독서대"], ["poodle", "푸들 아크릴"], ["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]).filter((k) => !/^curtain/.test(k));
 if (!store.get("standAdded", false)) { if (!topProps.includes("stand")) topProps.splice(Math.min(2, topProps.length), 0, "stand"); store.set("topProps", topProps); store.set("standAdded", true); }
 // 갈색 토이푸들 아크릴 스탠드 (직접 그린 그림)
 PIC.poodle = (() => {
@@ -1102,6 +1104,24 @@ PIC.curtain = (style) => {
     <rect x="0" y="3" width="118" height="3.2" rx="1.6" fill="#8f6a44"/><circle cx="2" cy="4.6" r="2.6" fill="#7a5735"/><circle cx="116" cy="4.6" r="2.6" fill="#7a5735"/>
   </svg>`;
 };
+// 책장 칸 앞에 거는 가로 커튼 (칸 너비 그대로, 반 칸 높이)
+PIC.curtainWide = (style, w, h) => {
+  const fill = style === "stripe" ? "url(#cwStripe)" : style === "sage" ? "#c7d3bf" : "#f3ebdd";
+  const fold = style === "sage" ? "rgba(60,80,50,.2)" : "rgba(140,110,70,.18)";
+  const rod = 5, mid = w / 2, n = Math.max(3, Math.round(w / 28));
+  const panel = (x0, pw, dir) => {
+    let folds = "";
+    for (let i = 1; i < n; i++) { const x = x0 + (pw / n) * i; folds += `<path d="M${x} ${rod + 2} q${dir * 1.5} ${h * 0.45} ${dir * 2} ${h - rod - 4}" stroke="${fold}" stroke-width="3" fill="none"/>`; }
+    let hem = ""; for (let i = 0; i <= n * 2; i++) hem += ` L${x0 + pw - (pw / (n * 2)) * i} ${h - 3 + (i % 2 ? 2 : 0)}`;
+    return `<path d="M${x0} ${rod}h${pw}${hem}z" fill="${fill}"/>${folds}`;
+  };
+  let rings = ""; for (let x = 8; x < w - 4; x += 14) rings += `<circle cx="${x}" cy="${rod - 1}" r="2.3" fill="none" stroke="#9b7a55" stroke-width="1.2"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+    <defs><pattern id="cwStripe" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f7f1e7"/><rect width="5" height="12" fill="#c9a98a" opacity=".7"/></pattern></defs>
+    ${panel(0, mid - 1, 1)}${panel(mid + 1, mid - 1, -1)}
+    ${rings}<rect x="0" y="${rod - 3}" width="${w}" height="3.2" rx="1.6" fill="#8f6a44"/>
+  </svg>`;
+};
 // 크리스마스 트리
 PIC.tree = (() => {
   const orn = [[38, 40, "#d9483b"], [58, 48, "#e6b422"], [44, 58, "#3f7fbf"], [30, 66, "#e6b422"], [62, 70, "#d9483b"], [50, 80, "#e6b422"], [36, 86, "#d9483b"], [68, 88, "#3f7fbf"], [52, 30, "#3f7fbf"]];
@@ -1116,7 +1136,7 @@ PIC.tree = (() => {
   </svg>`;
 })();
 // 벽 장식 (줄전구 · 삼각 가랜드)
-let wallDeco = store.get("wallDeco", { lights: "none", garland: "none" });
+let wallDeco = Object.assign({ lights: "none", garland: "none", curtain: "none", curtainRow: 0 }, store.get("wallDeco", {}));
 const LIGHT_SETS = { white: ["#fffaf0"], warm: ["#ffd27a"], xmas: ["#e74c3c", "#2ecc71", "#f5c542", "#4a90e2"] };
 const GARLAND_SETS = { wb: ["#f7f2ea", "#a7774f"], xmas: ["#c0392b", "#2e7d4f"], pastel: ["#f4c6cf", "#cfe8dc", "#fbe8b6", "#d7d3ef"], warm: ["#c96f4a", "#e0b24c", "#9bb08a", "#f2e6d4"], blue: ["#5b7db1", "#f4efe6", "#a9c3df"] };
 function wallSvg(W, H) {
@@ -1354,6 +1374,10 @@ function renderShelf() {
     rowsHtml += `<div class="srow free" data-zone="${shelfTab}" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${row.map((it) => `<div class="spot" style="left:${padL + it.l}px"><div class="stk-col">${stackAbove(itemKeys(it), propH)}${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div></div>`).join("")}</div>
       <div class="bc-plank" style="top:${rowsY[i]}px;height:${plank}px"></div>`;
     // 선반 아래 조명 (다음 칸 위쪽을 비춤)
+    if (wallDeco.curtain !== "none" && i === Math.min(wallDeco.curtainRow || 0, shelves.length - 1)) {
+      const ch = Math.round(rowH * 0.5), cy = rowsY[i] - rowH - (i === 0 ? 2 : 0);
+      rowsHtml += `<div class="bc-curtain" style="top:${cy}px;height:${ch}px">${PIC.curtainWide(wallDeco.curtain, innerW, ch)}</div>`;
+    }
     if (i < shelves.length - 1) rowsHtml += `<div class="bc-led" style="top:${rowsY[i] + plank}px;height:${Math.round(rowH * 0.55)}px"></div>`;
   });
 
@@ -1452,9 +1476,11 @@ function openProps() {
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책장 위 소품</h2>
     <p class="props-tip">누른 순서대로 책장 위 왼쪽부터 놓여요. '옮기기'로 칸 안에도 둘 수 있어요.</p>
     <div class="props-grid">${allProps().map(([k, name]) => `<button class="prop-chip ${on(k) ? "on" : ""}" data-k="${k}" aria-pressed="${on(k)}">${customOf(k) ? `<img class="cp-thumb" src="${customOf(k).data}" alt="">` : ""}${esc(name)}<span>${on(k) ? topProps.indexOf(k) + 1 + "번째" : ""}</span></button>`).join("")}</div>
-    <h3 class="q-h" style="margin-top:18px">벽 장식</h3>
+    <h3 class="q-h" style="margin-top:18px">벽 장식 · 커튼</h3>
     <div class="wall-opt"><span>줄전구</span>${[["none", "없음"], ["white", "흰색"], ["warm", "노란색"], ["xmas", "크리스마스"]].map(([k, n]) => `<button class="chip ${wallDeco.lights === k ? "on" : ""}" data-wl="${k}">${n}</button>`).join("")}</div>
     <div class="wall-opt"><span>삼각 가랜드</span>${[["none", "없음"], ["wb", "흰+갈색"], ["xmas", "크리스마스"], ["pastel", "파스텔"], ["warm", "웜톤"], ["blue", "블루"]].map(([k, n]) => `<button class="chip ${wallDeco.garland === k ? "on" : ""}" data-wg="${k}">${n}</button>`).join("")}</div>
+    <div class="wall-opt"><span>커튼</span>${[["none", "없음"], ["cream", "크림"], ["sage", "세이지"], ["stripe", "세로줄"]].map(([k, n]) => `<button class="chip ${wallDeco.curtain === k ? "on" : ""}" data-wc="${k}">${n}</button>`).join("")}</div>
+    ${wallDeco.curtain !== "none" ? `<div class="wall-opt"><span>커튼 칸</span>${Array.from({ length: Math.max(5, (document.querySelectorAll(".srow").length || 5)) }, (_, i) => `<button class="chip ${(wallDeco.curtainRow || 0) === i ? "on" : ""}" data-wr="${i}">${i + 1}칸</button>`).join("")}</div>` : ""}
     <h3 class="q-h" style="margin-top:18px">내 사진 소품</h3>
     <p class="props-tip" style="margin-top:0">배경이 투명한 PNG는 그대로 서 있고, 배경이 있는 사진은 아크릴 스탠드처럼 테두리를 둘러요. 이 기기에만 저장돼요.</p>
     <div class="props-all"><button class="chip" id="cpAdd">＋ 사진 올리기</button>${customProps.length ? `<button class="chip" id="cpDel">사진 소품 지우기</button>` : ""}</div>
@@ -1465,6 +1491,8 @@ function openProps() {
   document.querySelectorAll(".prop-chip").forEach((b) => (b.onclick = () => { const k = b.dataset.k; topProps = on(k) ? topProps.filter((x) => x !== k) : [...topProps, k]; save(); }));
   $("propsNone").onclick = () => { topProps = []; save(); };
   document.querySelectorAll("[data-wl]").forEach((b) => (b.onclick = () => { wallDeco.lights = b.dataset.wl; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
+  document.querySelectorAll("[data-wc]").forEach((b) => (b.onclick = () => { wallDeco.curtain = b.dataset.wc; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
+  document.querySelectorAll("[data-wr]").forEach((b) => (b.onclick = () => { wallDeco.curtainRow = +b.dataset.wr; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
   document.querySelectorAll("[data-wg]").forEach((b) => (b.onclick = () => { wallDeco.garland = b.dataset.wg; store.set("wallDeco", wallDeco); renderShelf(); openProps(); }));
   $("cpAdd").onclick = () => {
     const inp = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
