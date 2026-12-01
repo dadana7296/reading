@@ -697,7 +697,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02k";
+const APP_VERSION = "2026-12-02l";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1144,6 +1144,20 @@ PIC.curtain = (style) => {
     <rect x="0" y="3" width="118" height="3.2" rx="1.6" fill="#8f6a44"/><circle cx="2" cy="4.6" r="2.6" fill="#7a5735"/><circle cx="116" cy="4.6" r="2.6" fill="#7a5735"/>
   </svg>`;
 };
+// 주름 커튼 한 폭: 세로로 물결치는 주름(밝고 어두운 띠) + 주름마다 둥근 아랫단
+let pleatSeq = 0;
+function pleatPanel(x0, pw, y0, h, fill, pleatW = 9) {
+  const id = "pl" + ++pleatSeq, n = Math.max(2, Math.round(pw / pleatW)), pwv = pw / n, f = (v) => v.toFixed(1);
+  const wave = (x, dir) => { let d = ""; const k = 6; for (let i = 1; i <= k; i++) { const y = y0 + ((h - y0) * i) / k; d += ` L${f(x + Math.sin(i * 1.7) * 1.4 * dir)} ${f(y)}`; } return d; };
+  let hem = ""; for (let i = n - 1; i >= 0; i--) { const xa = x0 + pwv * (i + 1), xb = x0 + pwv * i; hem += ` Q${f((xa + xb) / 2)} ${f(h + 2.4)} ${f(xb)} ${f(h - 0.6)}`; }
+  const d = `M${f(x0)} ${y0} H${f(x0 + pw)}${wave(x0 + pw, 1)}${hem.replace(/^ Q/, " Q")}${""} L${f(x0)} ${f(h - 0.6)} Z`;
+  const left = `M${f(x0)} ${y0}`;
+  // 왼쪽 가장자리도 살짝 물결
+  const dd = d.replace(` L${f(x0)} ${f(h - 0.6)} Z`, (() => { let r = ""; for (let i = 5; i >= 0; i--) { const y = y0 + ((h - y0) * i) / 6; r += ` L${f(x0 + Math.sin((i + 1) * 1.3) * 1.2)} ${f(y)}`; } return r + " Z"; })());
+  return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x0)}" y1="0" x2="${f(x0 + pwv)}" y2="0" spreadMethod="repeat">
+      <stop offset="0" stop-color="#5a3c1e" stop-opacity=".2"/><stop offset=".38" stop-color="#fff" stop-opacity=".26"/><stop offset=".62" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#5a3c1e" stop-opacity=".2"/></linearGradient></defs>
+    <path d="${dd}" fill="${fill}"/><path d="${dd}" fill="url(#${id})"/>`;
+}
 // 책장 칸 앞에 거는 가로 커튼 (칸 너비 그대로, 반 칸 높이)
 PIC.curtainWide = (style, w, h) => {
   const fill = style === "stripe" ? "url(#cwStripe)" : style === "sage" ? "#c7d3bf" : "#f3ebdd";
@@ -1158,7 +1172,7 @@ PIC.curtainWide = (style, w, h) => {
   let rings = ""; for (let x = 8; x < w - 4; x += 14) rings += `<circle cx="${x}" cy="${rod - 1}" r="2.3" fill="none" stroke="#9b7a55" stroke-width="1.2"/>`;
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
     <defs><pattern id="cwStripe" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f7f1e7"/><rect width="5" height="12" fill="#c9a98a" opacity=".7"/></pattern></defs>
-    ${panel(0, mid - 1, 1)}${panel(mid + 1, mid - 1, -1)}
+    ${pleatPanel(0, mid - 1, rod, h - 2, fill, 10)}${pleatPanel(mid + 1, mid - 1, rod, h - 2, fill, 10)}
     ${rings}<rect x="0" y="${rod - 3}" width="${w}" height="3.2" rx="1.6" fill="#8f6a44"/>
   </svg>`;
 };
@@ -1232,7 +1246,7 @@ function wallCurtainSvg(style, w, h, gap, closed) {
     let hem = ""; for (let i = 0; i <= 12; i++) hem += ` L${x0 + pw2 - (pw2 / 12) * i} ${h - 1 - (i % 2 ? 1.5 : 0)}`;
     return `<path d="M${x0} 5h${pw2}${hem}z" fill="${fill}"/>`; };
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><pattern id="wcStripe" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f7f1e7"/><rect width="5" height="12" fill="#c9a98a" opacity=".7"/></pattern></defs>
-    ${closed ? shut(0, w / 2 + 1) + shut(w / 2 - 1, w / 2 + 1) + `<path d="M${w / 2} 6v${h - 7}" stroke="rgba(0,0,0,.08)" stroke-width="1.5"/>` : drape(0, 1) + drape(w - pw, -1)}
+    ${closed ? pleatPanel(0, w / 2, 5, h - 2, fill, 11) + pleatPanel(w / 2, w / 2, 5, h - 2, fill, 11) : pleatPanel(0, pw, 5, h - 2, fill, 6) + pleatPanel(w - pw, pw, 5, h - 2, fill, 6)}
     <rect x="-2" y="1.5" width="${w + 4}" height="3.4" rx="1.7" fill="#8f6a44"/><circle cx="0" cy="3.2" r="3" fill="#7a5735"/><circle cx="${w}" cy="3.2" r="3" fill="#7a5735"/></svg>`;
 }
 let wallGeom = null;
