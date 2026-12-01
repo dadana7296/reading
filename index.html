@@ -308,6 +308,7 @@
   #recapView { padding: 4px 4px 120px; }
   .month-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
   .month-chips button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; color: var(--sub); }
+  .month-chips.center { justify-content: safe center; }
   .month-chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
   .cal-head h2 { margin: 0; font-size: 18px; }
@@ -567,7 +568,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01g";
+const APP_VERSION = "2026-12-01h";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1800,11 +1801,10 @@ let sumMonth = null;
 function renderRecap() {
   const view = $("recapView");
   if (!view || view.classList.contains("hidden")) return;
-  view.innerHTML = `<div class="bc-tabs">${[["cal", "달력"], ["sum", "결산"], ["tall", "높이"]].map(([k, n]) => `<button class="${k === lookTab ? "on" : ""}" data-look="${k}">${n}</button>`).join("")}</div><div id="lookBody"></div>`;
+  view.innerHTML = `<div class="bc-tabs">${[["cal", "달력"], ["tall", "높이"]].map(([k, n]) => `<button class="${k === lookTab ? "on" : ""}" data-look="${k}">${n}</button>`).join("")}</div><div id="lookBody"></div>`;
   view.querySelectorAll("[data-look]").forEach((el) => (el.onclick = () => { lookTab = el.dataset.look; store.set("lookTab", lookTab); renderRecap(); }));
-  if (lookTab === "cal") renderCalendar($("lookBody"));
-  else if (lookTab === "tall") renderHeight($("lookBody"));
-  else renderSummary($("lookBody"));
+  if (lookTab === "tall") renderHeight($("lookBody"));
+  else renderCalendar($("lookBody"));
 }
 
 // 달력: 읽은 기간(시작일~다 읽은 날, 읽는 중이면 오늘까지)마다 표지가 놓여요
@@ -1855,8 +1855,12 @@ function renderCalendar(box) {
 const thickMM = (b) => (b.pages || 280) * 0.06 + 4;
 function renderHeight(box) {
   const y = today().slice(0, 4);
-  const done = books.filter((b) => b.status === "완독" && (heightScope === "all" || String(b.end || "").startsWith(y)))
-    .sort((a, b) => String(a.end || "").localeCompare(String(b.end || "")));
+  const allDone = books.filter((b) => b.status === "완독");
+  const months = [...new Set(allDone.map((b) => String(b.end || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse();
+  const inScope = (b) => heightScope === "all" || String(b.end || "").startsWith(heightScope === "year" ? y : heightScope);
+  if (!["all", "year"].includes(heightScope) && !months.includes(heightScope)) heightScope = "all";
+  const done = allDone.filter(inScope).sort((a, b) => String(a.end || "").localeCompare(String(b.end || "")));
+  const scopeName = heightScope === "all" ? "지금까지" : heightScope === "year" ? y + "년에" : `${heightScope.slice(0, 4)}년 ${+heightScope.slice(5, 7)}월에`;
   const mm = done.reduce((s, b) => s + thickMM(b), 0), pages = done.reduce((s, b) => s + (b.pages || 0), 0);
   const big = mm >= 1000 ? `${(mm / 1000).toFixed(2)}<small>m</small>` : `${(mm / 10).toFixed(1)}<small>cm</small>`;
   // 실제 비율로 쌓기: 가장 높아도 400px 안에
@@ -1873,9 +1877,9 @@ function renderHeight(box) {
   for (let t = stepMM; t * px <= stackH + stepMM * px * 0.5; t += stepMM) ticks.push(t);
   box.innerHTML = `<div class="tall">
     <div class="tall-head">
-      <div class="tall-scope">${[["all", "지금까지"], ["year", y + "년"]].map(([k, n]) => `<button class="${k === heightScope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</div>
+      <div class="month-chips center">${[["all", "지금까지"], ["year", y + "년"], ...months.map((m) => [m, `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`])].map(([k, n]) => `<button class="${k === heightScope ? "on" : ""}" data-scope="${k}">${n}</button>`).join("")}</div>
       <p class="tall-big">${mm ? big : "0<small>cm</small>"}</p>
-      <p class="tall-sub">다 읽은 책 ${done.length}권을 쌓은 높이 · ${pages.toLocaleString()}쪽</p>
+      <p class="tall-sub">${scopeName} 다 읽은 책 ${done.length}권 · ${pages.toLocaleString()}쪽</p>
     </div>
     ${done.length ? `<div class="tall-stage">
       <div class="tall-pile" style="height:${stackH}px">${pile}</div>
