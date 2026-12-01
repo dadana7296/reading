@@ -595,6 +595,9 @@
     border-radius: 18px 18px 0 0; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); animation: rise .22s ease; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes rise { from { transform: translateY(24px); opacity: .6; } }
+  .sheet-bg.short { background: rgba(20,20,24,.08); }
+  .sheet.short { max-height: 36vh; box-shadow: 0 -6px 20px rgba(0,0,0,.12); }
+  .sheet.still { animation: none; }
   .sheet .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: -6px auto 16px; }
   .d-top { display: flex; gap: 18px; align-items: flex-start; }
   .d-top .cover { width: 104px; }
@@ -697,7 +700,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-02n";
+const APP_VERSION = "2026-12-02o";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1648,7 +1651,7 @@ function openProps() {
     <div class="props-all"><button class="chip" id="cpAdd">＋ 사진 올리기</button>${customProps.length ? `<button class="chip" id="cpDel">사진 소품 지우기</button>` : ""}</div>
     <div class="props-all"><button class="chip" id="propsNone">모두 빼기</button></div>
     ${topProps.length ? `<h3 class="q-h" style="margin-top:20px">크기</h3><div class="size-list">${topProps.filter((k) => allProps().some(([x]) => x === k)).map((k) => { const sc = propScale[k] || 1;
-      return `<div class="size-item"><span>${esc(allProps().find(([x]) => x === k)[1])}</span><button class="chip" data-sz="${k}" data-d="-1" ${sc <= 0.4 ? "disabled" : ""}>−</button><b>${Math.round(sc * 100)}%</b><button class="chip" data-sz="${k}" data-d="1" ${sc >= 2 ? "disabled" : ""}>＋</button></div>`; }).join("")}</div>` : ""}`);
+      return `<div class="size-item"><span>${esc(allProps().find(([x]) => x === k)[1])}</span><button class="chip" data-sz="${k}" data-d="-1" ${sc <= 0.4 ? "disabled" : ""}>−</button><b>${Math.round(sc * 100)}%</b><button class="chip" data-sz="${k}" data-d="1" ${sc >= 2 ? "disabled" : ""}>＋</button></div>`; }).join("")}</div>` : ""}`, "short");
   const save = () => { store.set("topProps", topProps); renderShelf(); openProps(); };
   document.querySelectorAll(".prop-chip").forEach((b) => (b.onclick = () => { const k = b.dataset.k; topProps = on(k) ? topProps.filter((x) => x !== k) : [...topProps, k]; save(); }));
   $("propsNone").onclick = () => { topProps = []; save(); };
@@ -1996,8 +1999,11 @@ function replaceBook(nb) {
 
 // ───────── 책 상세 ─────────
 function closeSheet() { $("sheetRoot").innerHTML = ""; }
-function openSheet(inner) {
-  $("sheetRoot").innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet"><div class="grab"></div>${inner}</div></div>`;
+function openSheet(inner, cls = "") {
+  // 같은 창을 다시 그릴 때는 스크롤 위치와 애니메이션을 유지
+  const old = $("sheetRoot").querySelector(".sheet"), keep = old && cls && old.classList.contains(cls) ? old.scrollTop : null;
+  $("sheetRoot").innerHTML = `<div class="sheet-bg ${cls}" id="sheetBg"><div class="sheet ${cls} ${keep != null ? "still" : ""}"><div class="grab"></div>${inner}</div></div>`;
+  if (keep != null) { $("sheetBg").style.animation = "none"; $("sheetRoot").querySelector(".sheet").scrollTop = keep; }
   $("sheetBg").onclick = (e) => { if (e.target.id === "sheetBg") closeSheet(); };
 }
 
