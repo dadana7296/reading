@@ -291,6 +291,14 @@
   .bc-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .bc-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 2%; z-index: 2; }
   .bc-top .pic { position: relative; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
+  .stk-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .stk-row { display: flex; align-items: flex-end; justify-content: center; gap: 2px; margin-bottom: -1px; }
+  .bc-top > .stk-col { position: relative; }
+  .stack-target { outline: 2px solid #2c4a78 !important; outline-offset: 2px; border-radius: 4px; }
+  .hangprop { overflow: visible !important; z-index: 4; }
+  .hangprop .hang-full { position: absolute; left: 0; top: 0; width: 100%; display: block; pointer-events: none; }
+  .hangprop .hang-full svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .room2.bc .spot:has(.hangprop) { z-index: 4; }
   .size-list { display: grid; gap: 6px; }
   .size-item { display: flex; align-items: center; gap: 8px; }
   .size-item span { flex: 1; font-size: 14px; }
@@ -616,7 +624,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-01q";
+const APP_VERSION = "2026-12-01r";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -1005,7 +1013,7 @@ const TABS = [["done", "다 읽은"], ["desk", "읽는 중"], ["wish", "읽고 �
 let shelfTab = store.get("shelfTab", "done");
 let shelfCounts = store.get("shelfCounts", {});
 // 책장 위 소품 (고른 순서대로 왼쪽→오른쪽)
-const TOP_PROPS = [["calendar", "탁상 달력"], ["clock", "시계"], ["tplant", "화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
+const TOP_PROPS = [["calendar", "탁상 달력"], ["clock", "시계"], ["dclock", "디지털 시계"], ["tplant", "화분"], ["hang", "늘어진 화분"], ["wcat", "흰 고양이"], ["cat", "검은 고양이"], ["lamp", "버섯 램프"], ["house", "집 모형"], ["landscape", "풍경 액자"], ["diffuser", "디퓨저"], ["basket", "바구니"], ["leaf", "잎 액자"]];
 let topProps = store.get("topProps", ["tplant", "calendar", "wcat"]);
 if (!store.get("calAdded", false)) { if (!topProps.includes("calendar")) topProps.splice(Math.min(1, topProps.length), 0, "calendar"); store.set("topProps", topProps); store.set("calAdded", true); }
 // 소품 크기 (1 = 기본)
@@ -1022,7 +1030,17 @@ PIC.clock = () => {
     <line x1="35" y1="38" x2="35" y2="18" stroke="#2b2522" stroke-width="2" stroke-linecap="round" transform="rotate(${ma} 35 38)"/>
     <circle cx="35" cy="38" r="2.4" fill="#c0654e"/></svg>`;
 };
-setInterval(() => document.querySelectorAll('[data-prop="clock"]').forEach((el) => (el.innerHTML = PIC.clock())), 30000);
+// 디지털 시계
+PIC.dclock = () => {
+  const n = new Date(Date.now() + 9 * 3600e3), hh = String(n.getUTCHours()).padStart(2, "0"), mm = String(n.getUTCMinutes()).padStart(2, "0");
+  return `<svg viewBox="0 0 90 50"><rect x="2" y="4" width="86" height="42" rx="8" fill="#e9e2d6"/><rect x="7" y="9" width="76" height="32" rx="5" fill="#2b2622"/>
+    <text x="45" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#ffb36b" font-family="'Courier New', monospace" letter-spacing="1">${hh}:${mm}</text>
+    <path d="M14 46h10M66 46h10" stroke="#cfc6b8" stroke-width="3" stroke-linecap="round"/></svg>`;
+};
+setInterval(() => {
+  document.querySelectorAll('[data-prop="clock"]').forEach((el) => (el.innerHTML = PIC.clock()));
+  document.querySelectorAll('[data-prop="dclock"]').forEach((el) => (el.innerHTML = PIC.dclock()));
+}, 30000);
 // 탁상 달력: 오늘 날짜가 보여요
 PIC.deskcal = () => {
   const t = today(), m = +t.slice(5, 7), d = +t.slice(8, 10);
@@ -1067,18 +1085,31 @@ function renderShelf() {
   const list = zone[shelfTab];
   const topH = Math.round(rowH * 1.0);
   const PROP_SVG = (k) => ({
-    calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
+    calendar: [PIC.deskcal(), 0.62, 0.56], clock: [PIC.clock(), 0.5, 0.54], dclock: [PIC.dclock(), 0.72, 0.4], hang: [PIC.hangplant, 0.62, 0.43], tplant: [PIC.tplant, 1.0, 1.0], wcat: [PIC.wcat, 0.62, 0.95], cat: [PIC.cat, 0.5, 0.7], lamp: [PIC.tablelamp(lampOn), 0.95, 0.8],
     house: [PIC.house, 0.55, 0.62], landscape: [PIC.landscape, 0.9, 0.7], diffuser: [PIC.diffuser2, 0.32, 0.68], basket: [PIC.basket, 1.0, 0.5], leaf: [PIC.leafframe, 0.6, 0.76],
   })[k];
   const propHtml = (k, h) => {
     const P = PROP_SVG(k); if (!P) return "";
     h = Math.round(h * (propScale[k] || 1));
     const [svg, wr, hr] = P;
+    // 늘어진 화분: 화분만 자리를 차지하고 줄기는 아래로 흘러내려요
+    if (k === "hang") return `<span class="pic prop topprop hangprop" data-prop="hang" style="width:${Math.round(h * wr)}px;height:${Math.round(h * hr)}px"><span class="hang-full" style="height:${Math.round(h * wr * 1.5)}px">${svg}</span></span>`;
     return `<span class="pic prop topprop ${k === "lamp" ? "lampbtn" : ""}" data-prop="${k}" ${k === "lamp" ? 'id="lampBtn" role="button" aria-label="조명 켜고 끄기"' : ""} style="width:${Math.round(h * wr)}px;height:${Math.round(h * hr)}px">${svg}</span>`;
   };
   const selected = topProps.filter((k) => TOP_PROPS.some(([x]) => x === k));
-  const inShelf = selected.filter((k) => propPos[k] && propPos[k].zone === shelfTab);
-  const tops = selected.filter((k) => !propPos[k] || propPos[k].zone === "top" || !TABS.some(([z]) => z === propPos[k].zone));
+  // 쌓기: 다른 소품이나 책 위에 얹은 소품 (on = 아래 물건)
+  const targetExists = (key) => (key.startsWith("p:") ? selected.includes(key.slice(2)) : books.some((x) => x.id === key));
+  const isStacked = (k) => propPos[k] && propPos[k].on && targetExists(propPos[k].on) && propPos[k].on !== "p:" + k;
+  const stackOn = {};
+  selected.filter(isStacked).forEach((k) => (stackOn[propPos[k].on] = stackOn[propPos[k].on] || []).push(k));
+  const inShelf = selected.filter((k) => !isStacked(k) && propPos[k] && propPos[k].zone === shelfTab);
+  const tops = selected.filter((k) => !isStacked(k) && (!propPos[k] || propPos[k].zone === "top" || !TABS.some(([z]) => z === propPos[k].zone)));
+  const stackAbove = (keys, h, depth = 0) => {
+    if (depth > 6) return "";
+    const names = keys.flatMap((key) => stackOn[key] || []);
+    return names.length ? `<div class="stk-row">${names.map((n) => `<div class="stk-col">${stackAbove(["p:" + n], h, depth + 1)}${propHtml(n, h)}</div>`).join("")}</div>` : "";
+  };
+  const itemKeys = (it) => (it.type === "prop" ? ["p:" + it.name] : it.b ? [it.b.id] : it.books.map((x) => x.id));
   const propH = Math.round(rowH * 0.82);
   const its = toItems(list, MM, rowH).map((it) => ({ ...it, ord: orderOf(it.b || it.books[0]) }))
     .concat(inShelf.map((k) => ({ type: "prop", name: k, w: Math.round(propH * (propScale[k] || 1) * PROP_SVG(k)[1]), ord: propPos[k].order ?? null, html: () => propHtml(k, propH) })))
@@ -1101,15 +1132,21 @@ function renderShelf() {
   while (shelves.length < minRows) shelves.push([]);
   const lastEmpty = shelves.length > 2 && shelves.at(-1).length === 0;
 
+  // 책장 위가 넘치면 소품을 같이 줄여서 다 보이게
+  const topTotal = tops.reduce((s2, k) => s2 + topH * (propScale[k] || 1) * PROP_SVG(k)[1] + 6, 0);
+  const topFit = topTotal > innerW * 0.96 ? Math.floor(topH * (innerW * 0.96) / topTotal) : topH;
   const capH = plank + 2;
   let y = capH; const rowsY = [];
   for (let i = 0; i < shelves.length; i++) { y += rowH; rowsY.push(y); y += plank; }
   const caseH = y + Math.round(plank * 1.6);
-  const top = topH + 4, H = top + caseH + 18;
+  // 책장 위에 쌓은 만큼 위쪽 공간을 늘려요
+  const depthOf = (key, d = 0) => (d > 6 || !stackOn[key] ? 0 : 1 + Math.max(...stackOn[key].map((n) => depthOf("p:" + n, d + 1))));
+  const topDepth = Math.max(0, ...tops.map((k) => depthOf("p:" + k)));
+  const top = Math.round(topH * (1 + topDepth * 0.95)) + 4, H = top + caseH + 18;
 
   let rowsHtml = `<div class="bc-led" style="top:${capH}px;height:${Math.round(rowH * 0.55)}px"></div>`;
   shelves.forEach((row, i) => {
-    rowsHtml += `<div class="srow free" data-zone="${shelfTab}" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${row.map((it) => `<div class="spot" style="left:${padL + it.l}px">${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div>`).join("")}</div>
+    rowsHtml += `<div class="srow free" data-zone="${shelfTab}" data-padl="${padL}" style="top:${rowsY[i] - rowH}px;height:${rowH}px">${row.map((it) => `<div class="spot" style="left:${padL + it.l}px"><div class="stk-col">${stackAbove(itemKeys(it), propH)}${it.type === "prop" ? it.html() : itemHtml(it, MM)}</div></div>`).join("")}</div>
       <div class="bc-plank" style="top:${rowsY[i]}px;height:${plank}px"></div>`;
     // 선반 아래 조명 (다음 칸 위쪽을 비춤)
     if (i < shelves.length - 1) rowsHtml += `<div class="bc-led" style="top:${rowsY[i] + plank}px;height:${Math.round(rowH * 0.55)}px"></div>`;
@@ -1121,7 +1158,7 @@ function renderShelf() {
     <div class="shelf-bar">${editing ? `<button class="chip" id="rowAdd">칸 추가</button>${lastEmpty ? `<button class="chip" id="rowDel">빈 칸 빼기</button>` : ""}` : `<button class="chip" id="propsBtn">소품</button>`}${list.length > 1 || editing ? `<button class="chip edit ${editing ? "on" : ""}" id="editBtn">${editing ? "완료" : "옮기기"}</button>` : ""}</div>`;
   if (editing) html += `<p class="shelf-tip">책과 소품을 끌어서 원하는 칸, 원하는 자리에 놓아요. 소품은 책장 위로도 옮길 수 있어요.</p>`;
   html += `<div class="room2 bc ${lampOn ? "lamp-on" : "lamp-off"} ${editing ? "editing" : ""}" style="width:${W}px;height:${H}px">
-    <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k) => propHtml(k, topH)).join("")}</div>
+    <div class="bc-top" style="left:${caseX + side}px;width:${innerW}px;top:0;height:${top}px">${tops.map((k) => `<div class="stk-col">${stackAbove(["p:" + k], topFit)}${propHtml(k, topFit)}</div>`).join("")}</div>
     <div class="bc-case" style="left:${caseX}px;top:${top}px;width:${caseW}px;height:${caseH}px;--side:${side}px;--cap:${capH}px">
       <div class="bc-back" style="left:${side}px;right:${side}px;top:${capH}px;bottom:${Math.round(plank * 1.6)}px"></div>
       <div class="shelves" style="left:${side}px;right:${side}px;top:0;bottom:auto">${rowsHtml}</div>
@@ -1222,7 +1259,7 @@ function beginDrag(el, e) {
   drag = { el, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, id: keyOf(el), pid: e.pointerId, target: null, after: false, zone: null };
   try { navigator.vibrate && navigator.vibrate(12); } catch {}
 }
-function clearDropMarks() { document.querySelectorAll(".drop-before,.drop-after,.drop-zone").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-zone")); const c = document.querySelector(".drop-caret"); if (c) c.style.display = "none"; }
+function clearDropMarks() { document.querySelectorAll(".stack-target").forEach((x) => x.classList.remove("stack-target")); document.querySelectorAll(".drop-before,.drop-after,.drop-zone").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-zone")); const c = document.querySelector(".drop-caret"); if (c) c.style.display = "none"; }
 function dragMove(e) {
   if (!drag || e.pointerId !== drag.pid) return;
   e.preventDefault();
@@ -1235,9 +1272,32 @@ function dragMove(e) {
   if (caret) caret.style.display = "none";
   drag.target = null; drag.zone = null; drag.row = -1; drag.dropX = null;
   const R = (el) => el.getBoundingClientRect();
-  const others = (box) => [...box.querySelectorAll("[data-id],[data-prop]")].filter((el) => el !== drag.el);
+  const others = (box) => [...box.querySelectorAll("[data-id],[data-prop]")].filter((el) => el !== drag.el && !el.closest(".stk-row"));
   const isProp = drag.id.startsWith("p:");
   let key = "none";
+  // 0) 쌓기: 소품을 다른 소품이나 책의 윗부분에 대면 그 위에 얹어요
+  if (isProp) {
+    const me = drag.id.slice(2);
+    const chainHits = (key) => { let k = key, n = 0; while (k && k.startsWith("p:") && n++ < 10) { if (k === drag.id) return true; k = propPos[k.slice(2)]?.on; } return false; };
+    const cand = [...document.querySelectorAll(".room2 [data-id], .room2 [data-prop]")].filter((el) => el !== drag.el && !drag.el.contains(el) && !(drag.el.closest(".stk-col") || drag.el).contains(el));
+    let best = null;
+    for (const el of cand) {
+      const q = R(el);
+      if (x < q.left + 2 || x > q.right - 2) continue;
+      if (y < q.top - 18 || y > q.top + Math.max(8, Math.min(q.height * 0.35, 30))) continue;
+      const k = keyOf(el);
+      if (k === drag.id || chainHits(k)) continue;
+      if (!best || q.top < R(best).top) best = el;
+    }
+    if (best) {
+      drag.zone = "stack"; drag.target = keyOf(best); drag.row = -1;
+      drag.stackTop = !!best.closest(".bc-top");
+      best.classList.add("stack-target");
+      key = "stack:" + drag.target;
+      if (key !== drag.key) { drag.key = key; try { navigator.vibrate && navigator.vibrate(6); } catch {} }
+      return;
+    }
+  }
   // 1) 테이블 위
   const tz = document.querySelector(".table-zone"), tr = tz && R(tz);
   // 책장 칸 안에 정확히 있으면 칸이 우선 (테이블 영역이 맨 아래 칸과 겹칠 때)
@@ -1296,7 +1356,7 @@ function dragMove(e) {
 }
 function dragEnd(e) {
   if (!drag || (e && e.pointerId !== drag.pid)) return;
-  const { el, ghost, id, target, after, row, dropX } = drag;
+  const { el, ghost, id, target, after, row, dropX, stackTop } = drag;
   let zone = drag.zone;
   drag = null;
   ghost.remove(); el.classList.remove("dragging");
@@ -1306,6 +1366,13 @@ function dragEnd(e) {
   const isProp = id.startsWith("p:");
   const moved = isProp ? null : books.find((b) => b.id === id);
   if (!isProp && !moved) return;
+  if (zone === "stack") {
+    if (!isProp) return;
+    propPos[id.slice(2)] = { zone: stackTop ? "top" : shelfTab, on: target };
+    delete xPos[id];
+    store.set("propPlace", propPos); store.set("xPos", xPos);
+    renderShelf(); return;
+  }
   if (zone === "top") {
     // 책장 위로: 소품만, 놓은 자리 순서대로
     if (!isProp) return;
@@ -1338,7 +1405,7 @@ document.addEventListener("pointercancel", dragEnd);
 function placeInRows(zone, R, target, after, movedKey, newStatus, dropX) {
   if (dropX != null && shelfGeom.usable > 1) { xPos[movedKey] = Math.round((dropX / shelfGeom.usable) * 1000) / 1000; store.set("xPos", xPos); }
   const rowsEl = [...document.querySelectorAll(`.room2 .srow[data-zone="${zone}"]`)];
-  const rows = rowsEl.map((r) => [...new Set([...r.querySelectorAll("[data-id],[data-prop]")].map(keyOf))].filter((x) => x !== movedKey));
+  const rows = rowsEl.map((r) => [...new Set([...r.querySelectorAll("[data-id],[data-prop]")].filter((el) => !el.closest(".stk-row")).map(keyOf))].filter((x) => x !== movedKey));
   while (rows.length <= R) rows.push([]);
   const tr = rows[R], ti = target ? tr.indexOf(target) : -1;
   tr.splice(ti >= 0 ? ti + (after ? 1 : 0) : tr.length, 0, movedKey);
