@@ -574,6 +574,8 @@
   .vl-mid input { width: 70px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13px; }
   .vl-acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .vl-acts .chip { padding: 5px 9px; font-size: 12px; }
+  .bstar .hs { position: relative; display: inline-block; font-style: normal; color: #e3ddd2; }
+  .bstar .hs::before { content: "★"; position: absolute; left: 0; top: 0; width: 50%; overflow: hidden; color: #e8b400; }
   /* 웹소설 표지 없을 때 */
   .ph.web { background-image: linear-gradient(165deg, rgba(255,255,255,.18), rgba(0,0,0,.28)) !important; justify-content: center; text-align: center; }
   .ph-web { position: absolute; left: 6px; right: 6px; bottom: 7px; font-family: var(--sans); font-size: 9px; font-weight: 600; opacity: .85; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -760,7 +762,7 @@
 
 <script>
 // 화면 버전: 고칠 때마다 바꿔요. 열 때마다 새 버전이 있는지 확인하고 있으면 바로 새로고침
-const APP_VERSION = "2026-12-03e";
+const APP_VERSION = "2026-12-03f";
 async function checkUpdate() {
   try {
     const r = await fetch(location.href.split("#")[0], { cache: "reload" });
@@ -3122,7 +3124,8 @@ function renderList() {
     rating: (a, b) => (b.rating || 0) - (a.rating || 0),
   };
   list.sort(by[listSort] || by.recent);
-  const stars = (r) => (r ? "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "") : "");
+  // 반 개는 왼쪽 절반만 칠한 별로
+  const stars = (r) => (r ? "★".repeat(Math.floor(r)) + (r % 1 ? `<i class="hs">★</i>` : "") : "");
   const dates = (b) => b.status === "완독" && b.end ? `${b.start ? b.start.slice(2).replace(/-/g, ".") + " ~ " : ""}${b.end.slice(2).replace(/-/g, ".")}` : b.status === "읽는 중" && b.start ? `${b.start.slice(2).replace(/-/g, ".")}부터` : b.status === "중단" && b.end ? `${b.end.slice(2).replace(/-/g, ".")} 중단` : "";
   box.innerHTML = `<div class="month-chips">${tabs.map(([k, n]) => `<button class="${k === listTab ? "on" : ""}" data-lt="${k}">${n} ${cnt(k)}</button>`).join("")}</div>
     <div class="list-bar"><span>${list.length}권</span><select id="listSort">${[["recent", "최근 읽은 순"], ["added", "추가한 순"], ["title", "제목 순"], ["rating", "별점 순"]].map(([k, n]) => `<option value="${k}" ${k === listSort ? "selected" : ""}>${n}</option>`).join("")}</select></div>
