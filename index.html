@@ -2257,7 +2257,7 @@ function openDetail(id) {
     <div class="d-acts">
       <a class="btn wide" href="${esc(aladinUrl(b))}" target="_blank" rel="noopener">알라딘에서 이미지 찾기</a>
       ${!isDemo() ? `<button class="btn" id="fillInfo">${b.size ? "판형 다시 찾기" : "판형 찾아 채우기"}</button>` : ""}
-      <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형 직접 입력</button>
+      <button class="btn ${!isDemo() ? "" : "wide"}" id="editSize">판형·두께 직접 입력</button>
       <button class="btn wide" id="setVols">${volsOf(b) > 1 ? `전 ${volsOf(b)}권 · ${isWeb(b) ? "권수 바꾸기" : "낱권 관리"}` : "여러 권짜리예요"}</button>
       <button class="btn wide" id="editInfo">책 정보 수정 (저자·카테고리·날짜 등)</button>
       <div class="note-btns">${NOTE_KINDS.map(([k, n, ic]) => `<button class="btn" data-note="${k}"><span>${ic}</span>${n}</button>`).join("")}</div>
@@ -2488,7 +2488,7 @@ const INFO_FIELDS = [
   ["title", "제목", "text"], ["author", "저자", "text"], ["translator", "옮긴이", "text"],
   ["genre", "장르", "select"], ["subgenre", "세부 장르", "select"],
   ["category", "카테고리", "select"], ["publisher", "출판사", "select"], ["form", "형태", "select"],
-  ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"], ["thick", "두께 (mm, 잰 경우만)", "number"], ["volumes", "권수 (여러 권짜리)", "number"],
+  ["own", "소장 방식", "select"], ["platform", "플랫폼", "select"], ["pages", "전체페이지", "number"], ["volumes", "권수 (여러 권짜리)", "number"],
   ["start", "시작일", "date"], ["end", "종료일", "date"], ["isbn", "ISBN", "text"], ["size", "판형 (가로*세로 mm)", "text"],
 ];
 async function openInfoForm(b) {
@@ -2499,9 +2499,9 @@ async function openInfoForm(b) {
   };
   openSheet(`<h2 style="margin:0 0 4px;font-size:18px">책 정보 수정</h2>
     <p class="hint" style="margin-top:0">고친 칸만 노션에 저장돼요. 칸을 비우면 노션에서도 지워져요.</p>
-    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 13).map(row).join("")}</div>
-    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(13, 15).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
-    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(15).map(row).join("")}</div>
+    <div class="if-group"><h3>📖 책 정보</h3>${INFO_FIELDS.slice(0, 12).map(row).join("")}</div>
+    <div class="if-group"><h3>👀 읽기 정보</h3>${INFO_FIELDS.slice(12, 14).map(row).join("")}<p class="hint" style="margin:4px 0 0">상태와 별점은 책 정보 창에서 바꿔요.</p></div>
+    <div class="if-group"><h3>기타</h3>${INFO_FIELDS.slice(14).map(row).join("")}</div>
     <div class="d-acts"><button class="btn" id="ifBack">취소</button><button class="btn primary" id="ifSave">노션에 저장</button></div>`);
   $("ifBack").onclick = () => openDetail(b.id);
   const fill = (opts) => { for (const [k, list] of Object.entries(opts || {})) { const dl = $("opt-" + k); if (dl) dl.innerHTML = list.map((o) => `<option value="${esc(o)}">`).join(""); } };
@@ -2512,7 +2512,6 @@ async function openInfoForm(b) {
     document.querySelectorAll(".if-row input").forEach((el) => {
       const k = el.dataset.k; let v = el.value.trim();
       const old = b[k] ?? "";
-      if (k === "thick") { const n = v ? Math.round(+v * 10) / 10 : null; if ((n || null) !== (old || null)) patch[k] = n; return; }
       if (k === "pages" || k === "volumes") { const n = v ? Math.round(+v) : null; if ((n || null) !== (old || null)) patch[k] = n; return; }
       if (k === "size" && v) { const sz = parseSize(v); if (!sz) { patch.__bad = "판형은 148*210처럼 넣어 주세요"; return; } v = `${sz.w}*${sz.h}`; }
       if (v !== String(old)) patch[k] = v;
@@ -2520,7 +2519,6 @@ async function openInfoForm(b) {
     if (patch.__bad) { toast(patch.__bad, true); return; }
     if (patch.title === "") { toast("제목은 비울 수 없어요", true); return; }
     if (patch.genre && !GENRES.includes(patch.genre)) { toast("장르는 픽션·논픽션·시 중에서 골라 주세요", true); return; }
-    if (patch.thick !== undefined && !isDemo() && serverVersion < 17) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if (patch.volumes !== undefined && !isDemo() && serverVersion < 15) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if ((patch.genre !== undefined || patch.subgenre !== undefined) && !isDemo() && serverVersion < 14) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
     if (!Object.keys(patch).length) { openDetail(b.id); return; }
@@ -2646,8 +2644,8 @@ function confirmDeleteBook(b) {
 const SIZE_PRESETS = [["46판", 128, 188], ["국판", 148, 210], ["신국판", 152, 225], ["크라운판", 176, 248]];
 function openSizeForm(b) {
   const s = parseSize(b.size);
-  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">판형 입력</h2>
-    <p class="hint" style="margin-top:0">책 크기를 mm로 넣어요. 자로 재거나 알라딘 상품 정보의 크기를 보면 돼요.</p>
+  openSheet(`<h2 style="margin:0 0 4px;font-size:18px">판형·두께 입력</h2>
+    <p class="hint" style="margin-top:0">책 크기를 mm로 넣어요. 자로 재거나 알라딘 상품 정보의 크기를 보면 돼요. 두께는 잰 경우만 넣고, 비우면 쪽수로 어림해요.</p>
     <div class="size-presets">${SIZE_PRESETS.map(([n, w, h]) => `<button class="chip" data-w="${w}" data-h="${h}">${n} ${w}×${h}</button>`).join("")}</div>
     <div class="size-row">
       <label>가로<input id="szW" type="number" inputmode="numeric" min="50" max="400" value="${s ? s.w : ""}" placeholder="148"></label>
@@ -2655,15 +2653,23 @@ function openSizeForm(b) {
       <label>세로<input id="szH" type="number" inputmode="numeric" min="50" max="400" value="${s ? s.h : ""}" placeholder="210"></label>
       <span>mm</span>
     </div>
-    <div class="size-row"><label>쪽수<input id="szP" type="number" inputmode="numeric" min="1" max="3000" value="${b.pages || ""}" placeholder="선택"></label></div>
+    <div class="size-row"><label>쪽수<input id="szP" type="number" inputmode="numeric" min="1" max="3000" value="${b.pages || ""}" placeholder="선택"></label><label>두께<input id="szT" type="number" inputmode="decimal" min="1" max="300" step="0.1" value="${b.thick || ""}" placeholder="선택"></label><span>mm</span></div>
     <div class="d-acts"><button class="btn" id="szCancel">취소</button><button class="btn primary" id="szSave">저장</button></div>`);
   document.querySelectorAll(".size-presets button").forEach((el) => (el.onclick = () => { $("szW").value = el.dataset.w; $("szH").value = el.dataset.h; }));
   $("szCancel").onclick = () => openDetail(b.id);
   $("szSave").onclick = () => {
     const w = Math.round(+$("szW").value), h = Math.round(+$("szH").value), pg = Math.round(+$("szP").value);
-    if (!(w >= 50 && w <= 400 && h >= 50 && h <= 400)) { toast("가로·세로를 50~400mm 사이로 넣어 주세요", true); return; }
-    const patch = { size: `${w}*${h}` };
+    const tv = $("szT").value.trim(), th = tv ? Math.round(+tv * 10) / 10 : null;
+    const patch = {};
+    if ($("szW").value || $("szH").value || !b.size) {
+      if (!(w >= 50 && w <= 400 && h >= 50 && h <= 400)) { if (!(th && !$("szW").value && !$("szH").value)) { toast("가로·세로를 50~400mm 사이로 넣어 주세요", true); return; } }
+      else patch.size = `${w}*${h}`;
+    }
     if (pg > 0) patch.pages = pg;
+    if (tv && !(th > 0 && th <= 300)) { toast("두께는 1~300mm 사이로 넣어 주세요", true); return; }
+    if ((th || null) !== (b.thick || null)) patch.thick = th;
+    if (patch.thick !== undefined && !isDemo() && serverVersion < 17) { toast("서버가 아직 예전 버전이에요. 몇 분 뒤 다시 해주세요", true); return; }
+    if (!Object.keys(patch).length) { openDetail(b.id); return; }
     changeBook(b, patch);
   };
 }
