@@ -889,11 +889,11 @@ function volViews(b) {
   return b.vols.map((v, i) => ({ ...b, _vol: i + 1, isbn: v.isbn || "", pages: v.pages || null, size: v.size || b.vols[0].size || b.size || "",
     volumes: 1, vols: null, cover: i ? (b.volCovers || {})[i + 1] || "" : b.cover, spine: i ? (b.volSpines || {})[i + 1] || "" : b.spine }));
 }
-// 1쪽 두께(mm): 다른 앱 높이와 맞춘 값 (표지 두께는 따로 안 더해요)
-const PAGE_MM = 0.0486;
+// 1쪽 두께·표지 두께(mm): 다른 앱 높이와 맞춘 값
+const PAGE_MM = 0.0454, COVER_MM = 1;
 const totalThickMM = (b) => hasVolList(b)
-  ? volViews(b).reduce((sum, v) => sum + (v.pages || 280) * PAGE_MM, 0)
-  : (b.pages || 280 * volsOf(b)) * PAGE_MM; // 전체페이지가 없으면 1권 280쪽으로 어림
+  ? volViews(b).reduce((sum, v) => sum + (v.pages || 280) * PAGE_MM + COVER_MM, 0)
+  : (b.pages || 280 * volsOf(b)) * PAGE_MM + COVER_MM * volsOf(b); // 전체페이지가 없으면 1권 280쪽으로 어림
 // 책장에 꽂힌 책 두께는 예전 그대로 (1쪽 0.06mm + 표지 4mm)
 const shelfThickMM = (b) => hasVolList(b)
   ? volViews(b).reduce((sum, v) => sum + (v.pages || 280) * 0.06 + 4, 0)
@@ -3055,7 +3055,7 @@ function renderHeight(box) {
       <div class="tall-pile" style="height:${stackH}px">${pile}</div>
       <div class="tall-ruler" style="height:${stackH}px">${ticks.map((t) => `<span style="bottom:${(t * px).toFixed(0)}px">${t >= 1000 ? t / 1000 + "m" : t / 10 + "cm"}</span>`).join("")}</div>
     </div><div class="tall-ground"></div>` : `<p class="empty">완독한 책이 생기면 여기에 쌓여요.</p>`}
-    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.049mm). 여러 권짜리 책은 권마다 실제 판형·쪽수로, 웹소설은 46판·1권 280쪽으로 치고 권수만큼 쌓아요. 책을 누르면 정보가 열려요.</p>
+    <p class="cal-legend">책 길이는 판형, 두께는 쪽수로 어림했어요 (1쪽 약 0.045mm + 표지 1mm). 여러 권짜리 책은 권마다 실제 판형·쪽수로, 웹소설은 46판·1권 280쪽으로 치고 권수만큼 쌓아요. 책을 누르면 정보가 열려요.</p>
   </div>`;
   box.querySelectorAll("[data-scope]").forEach((el) => (el.onclick = () => { heightScope = el.dataset.scope; renderHeight(box); }));
   box.querySelectorAll("[data-open]").forEach((el) => (el.onclick = () => openDetail(el.dataset.open)));
