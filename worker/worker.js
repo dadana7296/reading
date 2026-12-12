@@ -9,7 +9,7 @@
 const NOTION_DB_ID = "9a4f08a3acdf82c1be130148aec087e5"; // 노션 '도서 DB'
 const STATS_PAGE_ID = "7d2f08a3acdf83f8961e815bf9813cfa"; // 노션 '이번 달 독서 브리핑' (통계 연결용)
 const NOTION_VERSION = "2022-06-28";
-const SERVER_VERSION = 16; // 서버 코드를 바꿀 때마다 1씩 올려요
+const SERVER_VERSION = 17; // 서버 코드를 바꿀 때마다 1씩 올려요
 const STATUSES = ["읽고 싶은", "읽는 중", "완독", "중단"];
 const GENRES = ["픽션", "논픽션", "시"];
 
@@ -192,6 +192,7 @@ function toBook(page) {
     rating: ((n) => (n.match(/★/g) || []).length + (n.includes("½") ? 0.5 : 0))(p["평점"]?.select?.name || ""),
     pages: p["전체페이지"]?.number || null,
     volumes: p["권수"]?.number || null,
+    thick: p["두께"]?.number || null,
     isbn: txt(p["ISBN"]),
     size: txt(p["판형"]),
     cover: cover ? cover.url : "",
@@ -285,6 +286,7 @@ async function updateBook(id, b, env) {
     const t = list.length > 1 ? JSON.stringify(list) : "";
     props["낱권"] = { rich_text: t ? textChunksRT(t) : [] };
   }
+  if (b.thick !== undefined) props["두께"] = { number: b.thick ? Math.max(0, Number(b.thick)) : null };
   if (b.volumes !== undefined) props["권수"] = { number: b.volumes ? Math.max(1, Math.round(Number(b.volumes))) : null };
   if (b.rating !== undefined) {
     // 반 개 단위 (예: 3.5 → ★★★½)
