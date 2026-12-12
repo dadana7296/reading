@@ -2862,21 +2862,26 @@ async function addBook(r, status, el) {
   if (r.volumes) payload.volumes = r.volumes;
   if (r.platform) payload.platform = r.platform;
   if (isDemo()) {
-    replaceBook({ ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" });
-    toast("책장에 꽂았어요 (미리보기)"); return;
+    const nb = { ...payload, id: "d" + Date.now(), rating: 0, start: status === "읽는 중" ? today() : "", end: status === "완독" ? today() : "" };
+    replaceBook(nb); toast("책장에 꽂았어요 (미리보기)"); return nb;
   }
-  el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = true));
+  // 검색 결과는 .acts, 직접 입력 창은 .row 안에 버튼이 있어요
+  const acts = el.closest(".acts");
+  const btns = (acts || el.closest(".row") || el.parentElement).querySelectorAll("button");
+  btns.forEach((x) => (x.disabled = true));
   try {
     const { book } = await api("/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     replaceBook(book);
-    const acts = el.closest(".acts");
+    if (!acts) { toast("노션에 추가했어요"); return book; }
     acts.innerHTML = `<span class="tag">「${esc(status === "완독" ? "다 읽음" : status)}」으로 책장에 꽂았어요${book.genre ? " · " + esc(book.genre) : ""}</span><button class="btn" data-pickgenre>세부 장르 고르기</button><button class="btn" data-vols>여러 권짜리면 다음 권 추가</button>`;
     acts.querySelector("[data-pickgenre]").onclick = () => openDetail(book.id);
     acts.querySelector("[data-vols]").onclick = () => { const bk = books.find((x) => x.id === book.id) || book; isWeb(bk) ? openVolForm(bk) : openVolManager(bk); };
     toast("노션에 추가했어요");
+    return book;
   } catch (e) {
-    el.closest(".acts").querySelectorAll("button").forEach((x) => (x.disabled = false));
+    btns.forEach((x) => (x.disabled = false));
     toast("추가 실패: " + e.message, true);
+    return null;
   }
 }
 
@@ -2907,11 +2912,11 @@ $("manualBtn").onclick = () => {
     const title = $("mTitle").value.trim();
     if (!title) { toast("제목을 입력해 주세요", true); return; }
     const web = mForm === "웹소설";
-    await addBook({ title, author: $("mAuthor").value.trim(), translator: "", publisher: $("mPub").value.trim(),
+    const book = await addBook({ title, author: $("mAuthor").value.trim(), translator: "", publisher: $("mPub").value.trim(),
       isbn: "", pages: parseInt($("mPages").value, 10) || null, size: "", form: mForm,
       volumes: parseInt($("mVols").value, 10) > 1 ? parseInt($("mVols").value, 10) : null,
       ...(web ? { platform: $("mPlat").value.trim() } : {}) }, el.dataset.st, el);
-    closeSheet();
+    if (book) openDetail(book.id); // 추가되면 바로 그 책 정보를 열어요 (실패하면 입력한 내용 그대로 둬요)
   }));
 };
 
