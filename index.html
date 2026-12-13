@@ -2329,16 +2329,24 @@ async function pullNotes(b) {
   return notesCache[b.id];
 }
 const pulledAt = (n) => (n && n._at ? new Date(n._at + 9 * 3600e3).toISOString().slice(5, 16).replace("T", " ").replace("-", "/") : "");
+// 관계도의 나(화자): "나", "나(화자)", "화자" 모두 같은 사람으로 봐요
+const ME = "나(화자)";
+const isMe = (n) => /^(나|화자|나\s*\(\s*화자\s*\))$/.test(String(n).trim());
 const parseRel = (line) => { const m = line.match(/^(.+?)\s*[—–-]+\s*(.+?)\s*[—–-]+\s*(.+)$/); return m ? { a: m[1].trim(), r: m[2].trim(), b: m[3].trim() } : null; };
 function relGraph(lines) {
   const rels = lines.map(parseRel).filter(Boolean);
   if (!rels.length) return "";
   const names = [...new Set(rels.flatMap((x) => [x.a, x.b]))];
+  const me = names.find(isMe), ring = names.filter((n) => n !== me);
   const W = 320, H = Math.max(240, Math.min(360, 160 + names.length * 16)), cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 38;
-  const pos = Object.fromEntries(names.map((n, i) => { const t = (i / names.length) * Math.PI * 2 - Math.PI / 2; return [n, [cx + R * Math.cos(t), cy + R * Math.sin(t)]]; }));
+  // 나(화자)는 가운데, 나머지 인물은 둘레에
+  const pos = Object.fromEntries(ring.map((n, i) => { const t = (i / ring.length) * Math.PI * 2 - Math.PI / 2; return [n, [cx + R * Math.cos(t), cy + R * Math.sin(t)]]; }));
+  if (me) pos[me] = [cx, cy];
   const edges = rels.map(({ a, r, b }) => { const [x1, y1] = pos[a], [x2, y2] = pos[b], mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c9b9a6" stroke-width="1.5"/><text x="${mx}" y="${my}" class="rg-rel" text-anchor="middle" dy="4">${esc(r)}</text>`; }).join("");
-  const nodes = names.map((n) => { const [x, y] = pos[n], c = colorOf(n);
+  const nodes = names.map((n) => { const [x, y] = pos[n];
+    if (n === me) return `<circle cx="${x}" cy="${y}" r="19" fill="#3b2b20" stroke="#f6f1e7" stroke-width="3"/><text x="${x}" y="${y}" text-anchor="middle" dy="5" fill="#f6f1e7" class="rg-ini">나</text><text x="${x}" y="${y + 33}" text-anchor="middle" class="rg-name">나 (화자)</text>`;
+    const c = colorOf(n);
     return `<circle cx="${x}" cy="${y}" r="17" fill="${c}"/><text x="${x}" y="${y}" text-anchor="middle" dy="5" fill="${inkOn(c)}" class="rg-ini">${esc([...n][0])}</text><text x="${x}" y="${y + 31}" text-anchor="middle" class="rg-name">${esc(n)}</text>`; }).join("");
   return `<svg class="rel-graph" viewBox="0 0 ${W} ${H}">${edges}${nodes}</svg>`;
 }
@@ -2370,7 +2378,8 @@ function openNoteForm(b, kind, keep = {}) {
   const [, name, ic] = NOTE_KINDS.find(([k]) => k === kind);
   const isRel = kind === "rel", isQuote = kind === "quote";
   const field = isRel
-    ? `<div class="rel-row"><input id="nA" placeholder="인물" value="${esc(keep.a || "")}"><input id="nR" placeholder="관계 (예: 남매)" value="${esc(keep.r || "")}"><input id="nB" placeholder="인물" value="${esc(keep.b || "")}"></div>`
+    ? `<div class="rel-row"><input id="nA" placeholder="인물" value="${esc(keep.a || "")}"><input id="nR" placeholder="관계 (예: 남매)" value="${esc(keep.r || "")}"><input id="nB" placeholder="인물" value="${esc(keep.b || "")}"></div>
+       <div class="row" style="margin-top:8px"><button class="chip" id="nMe" type="button">👤 나(화자) 넣기</button></div>`
     : `${isQuote ? `<div class="size-row"><label>쪽<input id="qPage" type="number" inputmode="numeric" min="1" max="3000" placeholder="예: 71"></label><button class="chip" id="qPaste" style="margin-left:auto">📋 붙여넣기</button></div>` : ""}
        <textarea id="nText" class="q-text" rows="${kind === "talk" ? 8 : 5}" placeholder="${{ sum: "줄거리나 내용을 정리해요", quote: "문장을 붙여넣거나 적어요", talk: "하고 싶은 말을 자유롭게" }[kind]}"></textarea>`;
   openSheet(`<div class="note-tabs">${NOTE_KINDS.map(([k, n, i]) => `<button class="${k === kind ? "on" : ""}" data-nk="${k}">${i} ${n}</button>`).join("")}</div>
@@ -2380,6 +2389,7 @@ function openNoteForm(b, kind, keep = {}) {
     <h3 class="q-h">${name} 기록</h3><div id="nList" class="q-list"><p class="hint">불러오는 중…</p></div>`);
   document.querySelectorAll("[data-nk]").forEach((el) => (el.onclick = () => openNoteForm(b, el.dataset.nk)));
   $("nBack").onclick = () => openDetail(b.id);
+  if ($("nMe")) $("nMe").onclick = () => { const t = !$("nA").value.trim() || isMe($("nA").value) ? $("nA") : $("nB"); t.value = ME; (t === $("nA") ? $("nR") : $("nB")).focus(); };
   if ($("qPaste")) $("qPaste").onclick = async () => {
     try { const t = await navigator.clipboard.readText(); if (t) $("nText").value = ($("nText").value ? $("nText").value + "\n" : "") + t.trim(); else toast("복사된 글자가 없어요", true); }
     catch { toast("여기선 바로 붙여넣기가 안 돼요. 칸을 길게 눌러 붙여넣어 주세요", true); $("nText").focus(); }
@@ -2387,7 +2397,8 @@ function openNoteForm(b, kind, keep = {}) {
   $("nSave").onclick = async () => {
     let text, page = "";
     if (isRel) {
-      const A = $("nA").value.trim(), Rr = $("nR").value.trim(), B = $("nB").value.trim();
+      const norm = (v) => (isMe(v) ? ME : v.trim());
+      const A = norm($("nA").value), Rr = $("nR").value.trim(), B = norm($("nB").value);
       if (!A || !B) { toast("인물 두 명을 넣어 주세요", true); return; }
       text = `${A} — ${Rr || "관계"} — ${B}`;
     } else {
